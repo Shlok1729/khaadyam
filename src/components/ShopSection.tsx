@@ -6,7 +6,7 @@ import { FOOD_FAMILIES, PRODUCTS, MEAL_PLATES, Product, MealPlate, ProductVarian
 import { Check, Calendar, Info, Sparkles, Languages, UtensilsCrossed, Layers } from "lucide-react";
 
 // Product visual header component for high appetite appeal
-function ProductCardVisual({ prod, lang }: { prod: Product; lang: string }) {
+export function ProductCardVisual({ prod, lang }: { prod: Product; lang: string }) {
   const family = FOOD_FAMILIES.find((f) => f.id === prod.familyId);
 
   return (

@@ -52,8 +52,6 @@ interface KhaadyamContextType {
   updateCustomListItemVariant: (productId: string, oldVariantId: string, newVariant: ProductVariant) => void;
   subscriptionTenure: 6 | 9 | 12;
   setSubscriptionTenure: (tenure: 6 | 9 | 12) => void;
-  dispatchDay: 5 | 15 | 25;
-  setDispatchDay: (day: 5 | 15 | 25) => void;
   monthlyAmount: number;
 
   // Memory Wall
@@ -102,7 +100,6 @@ export function KhaadyamProvider({ children }: { children: React.ReactNode }) {
     },
   ]);
   const [subscriptionTenure, setSubscriptionTenure] = useState<6 | 9 | 12>(12);
-  const [dispatchDay, setDispatchDay] = useState<5 | 15 | 25>(5);
 
   // Memory Wall
   const [memories, setMemories] = useState<CustomerMemory[]>(CUSTOMER_MEMORIES);
@@ -335,8 +332,6 @@ export function KhaadyamProvider({ children }: { children: React.ReactNode }) {
         updateCustomListItemVariant,
         subscriptionTenure,
         setSubscriptionTenure,
-        dispatchDay,
-        setDispatchDay,
         monthlyAmount,
         memories,
         addMemory,

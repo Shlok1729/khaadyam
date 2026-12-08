@@ -202,21 +202,6 @@ export function Footer() {
                   {lang === "kn" ? "ವಿಭಾಗದಂತೆ (೮ ವಿಭಾಗಗಳು)" : "By Category (The 8 families)"}
                 </Link>
               </li>
-              <li>
-                <Link href="/#shop" className="hover:text-white transition-colors duration-150">
-                  {lang === "kn" ? "ಚಟ್ನಿ ಪುಡಿಗಳು" : "Chutney Pudis"}
-                </Link>
-              </li>
-              <li>
-                <Link href="/#shop" className="hover:text-white transition-colors duration-150">
-                  {lang === "kn" ? "ಭರಣಿ ಉಪ್ಪಿನಕಾಯಿ" : "Earthen Bharani Pickles"}
-                </Link>
-              </li>
-              <li>
-                <Link href="/#shop" className="hover:text-white transition-colors duration-150">
-                  {lang === "kn" ? "ಸಂಡಿಗೆ ಮತ್ತು ಹಪ್ಪಳ" : "Sun-dried Sandige"}
-                </Link>
-              </li>
             </ul>
           </div>
 
@@ -271,7 +256,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/gift-a-basket" className="hover:text-white transition-colors duration-150">
+                <Link href="/#gift" className="hover:text-white transition-colors duration-150">
                   {lang === "kn" ? "ಉಡುಗೊರೆ ಬುಟ್ಟಿ ಬಡಿಸಿ" : "Gift a Basket"}
                 </Link>
               </li>

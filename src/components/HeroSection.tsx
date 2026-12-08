@@ -245,7 +245,7 @@ export function HeroSection() {
               <p className="text-sm text-[#5A5048] mt-1 leading-relaxed">
                 {lang === "kn"
                   ? "೬, ೯ ಅಥವಾ ೧೨ ತಿಂಗಳು ಆರಿಸಿ. ನಿಮ್ಮ ಅಡುಗೆಮನೆಗೆ ಪ್ರತಿ ತಿಂಗಳು ನೇರವಾಗಿ ತಲುಪುತ್ತದೆ."
-                  : "Choose 6, 9 or 12 months. Your pantry arrives right on the 5th, 15th, or 25th of every month."}
+                  : "Choose 6, 9 or 12 months. Freshly ground pantry staples delivered straight to your kitchen every month."}
               </p>
             </div>
           </div>

@@ -173,7 +173,7 @@ export default function OurStoryPage() {
             </Link>
 
             <Link
-              href="/gift-a-basket"
+              href="/#gift"
               className="w-full sm:w-auto bg-[#461920] hover:bg-[#521E26] text-[#FAF9F5] border border-[#76303B] px-8 py-3.5 rounded-full text-sm font-semibold transition-smooth flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{lang === "kn" ? "ಆಪ್ತರಿಗೆ ಉಡುಗೊರೆ ಕಳಿಸಿ" : "Gift a Basket"}</span>

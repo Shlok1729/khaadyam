@@ -5,6 +5,7 @@ import { HeroSection } from "@/components/HeroSection";
 import { ShopSection } from "@/components/ShopSection";
 import { SubscriptionSection } from "@/components/SubscriptionSection";
 import { MemoryWallSection } from "@/components/MemoryWallSection";
+import { GiftTableSection } from "@/components/GiftTableSection";
 import { QuickCommerceStrip } from "@/components/QuickCommerceStrip";
 
 export default function HomePage() {
@@ -23,7 +24,10 @@ export default function HomePage() {
       {/* 4. The Memory Wall (ನೆನಪಿನ ಗೋಡೆ) */}
       <MemoryWallSection />
 
-      {/* 5. Quick Commerce Refill Door */}
+      {/* 5. Gift a Basket (ಬಡಿಸಿ ಕಳಿಸಿ) */}
+      <GiftTableSection />
+
+      {/* 6. Quick Commerce Refill Door */}
       <QuickCommerceStrip />
     </>
   );
