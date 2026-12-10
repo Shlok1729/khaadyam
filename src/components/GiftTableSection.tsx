@@ -36,7 +36,7 @@ export function GiftTableSection() {
 
   return (
     <div id="gift" className="w-full scroll-mt-20">
-      <section className="w-full py-16 md:py-24 px-4 md:px-8 bg-[#E9DFCE] text-[#1D1A17] border-y border-[#D9CFBF]">
+      <section className="w-full py-16 md:py-24 px-4 md:px-8 text-[#1D1A17] border-b border-[#D9CFBF]/70">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
         {/* Left Column: Context, Visual Box Selector & Note Form */}
         <div className="lg:col-span-7 flex flex-col justify-between gap-6">
@@ -78,8 +78,8 @@ export function GiftTableSection() {
                       onClick={() => setSelectedMeal(meal)}
                       className={`text-left p-3 rounded-2xl border transition-smooth cursor-pointer flex items-center gap-3.5 relative ${
                         isSelected
-                          ? "bg-[#FAF7F0] border-[#5F252D] ring-2 ring-[#5F252D]/20 shadow-sm"
-                          : "bg-[#FAF9F5] border-[#D9CFBF] hover:border-[#B8AB99] hover:bg-white"
+                          ? "bg-[#F4EFE6] border-[#5F252D] ring-2 ring-[#5F252D]/20 shadow-sm"
+                          : "bg-[#FBF8F2] border-[#E2D9CA] hover:border-[#B8AB99] hover:bg-white"
                       }`}
                     >
                       {/* Thumbnail photo */}
@@ -127,7 +127,7 @@ export function GiftTableSection() {
               </div>
 
               {/* Inline Box Contents Breakdown Drawer */}
-              <div className="bg-[#FAF7F0] border border-[#D9CFBF] rounded-2xl p-3.5 mt-1 flex flex-col gap-2 shadow-xs">
+              <div className="bg-[#F4EFE6] border border-[#D9CFBF] rounded-2xl p-3.5 mt-1 flex flex-col gap-2 shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5F252D] flex items-center gap-1.5">
                     <Package className="w-3.5 h-3.5 text-[#5F252D]" />
@@ -185,7 +185,7 @@ export function GiftTableSection() {
                   value={giftNote}
                   onChange={(e) => setGiftNote(e.target.value)}
                   placeholder={lang === "kn" ? "ಇಲ್ಲಿ ನಿಮ್ಮ ಸಂದೇಶ ಬರೆಯಿರಿ (ಗರಿಷ್ಠ 200 ಅಕ್ಷರಗಳು)..." : "Write your message here (max 200 characters)..."}
-                  className="w-full p-3 bg-[#FAF9F5] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D] focus:ring-1 focus:ring-[#5F252D]"
+                  className="w-full p-3 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D] focus:ring-1 focus:ring-[#5F252D]"
                 />
               </div>
 
@@ -200,7 +200,7 @@ export function GiftTableSection() {
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
                     placeholder="e.g. Priya"
-                    className="w-full p-2.5 bg-[#FAF9F5] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
+                    className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
                   />
                 </div>
 
@@ -213,7 +213,7 @@ export function GiftTableSection() {
                     value={recipientCity}
                     onChange={(e) => setRecipientCity(e.target.value)}
                     placeholder="e.g. London, Mysuru"
-                    className="w-full p-2.5 bg-[#FAF9F5] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
+                    className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
                   />
                 </div>
 
@@ -226,7 +226,7 @@ export function GiftTableSection() {
                     value={senderName}
                     onChange={(e) => setSenderName(e.target.value)}
                     placeholder="e.g. Amrutha"
-                    className="w-full p-2.5 bg-[#FAF9F5] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
+                    className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
                   />
                 </div>
               </div>
@@ -403,7 +403,7 @@ export function GiftTableSection() {
     </section>
 
       {/* Gifting Care & Trust Notes */}
-      <section className="w-full pt-16 pb-10 md:pt-20 md:pb-12 px-4 md:px-8 bg-[#FAF9F5]">
+      <section className="w-full pt-16 pb-10 md:pt-20 md:pb-12 px-4 md:px-8">
         <div className="max-w-7xl mx-auto flex flex-col gap-10">
           <div className="text-center max-w-2xl mx-auto flex flex-col gap-2">
             <span className="text-xs font-semibold uppercase tracking-widest text-[#5F252D]">
