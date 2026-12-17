@@ -9,6 +9,7 @@ import { bowlPicture } from "@/components/ServingPlate";
 import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { linesForProducts, Product } from "@/data/catalog";
+import { GIFTS } from "@/data/gifts";
 import { quoteSubscription, ResolvedLine, Tenure, TENURE_DISCOUNT } from "@/lib/pricing";
 
 const QUICK_ADD = ["bengal-gram-chatnipudi", "sambar-powder", "puliogare-mixture", "mango-pickle", "rice-papad", "chakkuli", "badam-powder"];
@@ -18,13 +19,6 @@ const WAYS = [
   ["box", "Amma's boxes", "ಅಮ್ಮನ ಪೆಟ್ಟಿಗೆ"],
   ["family", "One family", "ಒಂದು ವಿಭಾಗ"],
 ] as const;
-
-// A gift comes in the last box of each plan, so longer plans collect the earlier ones too.
-const GIFTS: { month: Tenure; kn: string; picture: string; title: string; titleKn: string }[] = [
-  { month: 6, kn: "೬", picture: "spoon", title: "Brass bharani spoon", titleKn: "ಹಿತ್ತಾಳೆಯ ಭರಣಿ ಚಮಚ" },
-  { month: 9, kn: "೯", picture: "tokku", title: "Seasonal Malnad tokku", titleKn: "ಮಲೆನಾಡು ಮಾವಿನ ತೊಕ್ಕು" },
-  { month: 12, kn: "೧೨", picture: "tin", title: "Recipe diary and spice tin", titleKn: "ಅಡುಗೆ ದಿನಚರಿ ಮತ್ತು ಮಸಾಲೆ ಡಬ್ಬಿ" },
-];
 
 const TENURES: [Tenure, string][] = [[6, "೬"], [9, "೯"], [12, "೧೨"]];
 

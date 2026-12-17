@@ -207,6 +207,20 @@ test("each monthly charge creates exactly one box", async () => {
   const html = (await page(placed.body.url)).replaceAll("<!-- -->", "");
   assert.match(html, /monthly box is active/);
   assert.match(html, /Boxes \(2 of 12\)/);
+
+  // The kitchen is reminded of the gift in box 6, and only there.
+  const expires = Date.now() + 60_000;
+  const cookie = `khaadyam_admin=${expires}.${hmac("a-long-test-password", `admin:${expires}`)}`;
+  const admin = async (tab) => (await (await fetch(`${SITE}/admin?tab=${tab}`, { headers: { cookie } })).text()).replaceAll("<!-- -->", "").match(/<main.*<\/main>/s)[0];
+  for (let box = 3; box <= 5; box++) await webhook("subscription.charged", { subscription: { entity: sub }, payment: { entity: pay({ amount: discounted * 100 }) } });
+  assert.match(await admin("orders"), /Monthly box 5 of 12/);
+  assert.doesNotMatch(await admin("orders"), /Include gift/);
+  assert.match(await admin("subscriptions"), /Next gift: <strong>Brass bharani spoon<\/strong>, in box 6/);
+  for (let box = 6; box <= 7; box++) await webhook("subscription.charged", { subscription: { entity: sub }, payment: { entity: pay({ amount: discounted * 100 }) } });
+  const toPack = await admin("orders");
+  assert.equal(toPack.match(/Include gift/g).length, 1);
+  assert.match(toPack, /Monthly box 6 of 12<\/p><ul.*?<\/ul><p[^>]*>Include gift: Brass bharani spoon/);
+  assert.match(await admin("subscriptions"), /Next gift: <strong>Seasonal Malnad tokku<\/strong>, in box 9/);
 });
 
 test("memories wait for approval and admin needs a login", async () => {

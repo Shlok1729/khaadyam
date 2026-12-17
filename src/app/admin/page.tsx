@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GIFTS, giftInBox } from "@/data/gifts";
 import { requireAdmin } from "@/lib/admin";
 import { query } from "@/lib/db";
 import { Order, ORDER_STATUSES, Subscription } from "@/lib/orders";
@@ -39,46 +40,54 @@ const Items = ({ items }: { items: Order["items"] }) => (
 );
 
 async function Orders({ tab, page }: { tab: Tab; page: number }) {
-  const orders = await query<Order>(
-    `SELECT * FROM orders WHERE ${FILTERS[tab]} ORDER BY created_at ${tab === "orders" ? "ASC" : "DESC"} LIMIT $1 OFFSET $2`,
+  // For a monthly box: which box of the plan it is, counted from the first payment.
+  const orders = await query<Order & { box: number; tenure: number | null }>(
+    `SELECT *, (SELECT tenure FROM subscriptions s WHERE s.id = orders.subscription_id) AS tenure,
+       (SELECT count(*)::int FROM orders b WHERE b.subscription_id = orders.subscription_id AND (b.created_at, b.id) <= (orders.created_at, orders.id)) AS box
+     FROM orders WHERE ${FILTERS[tab]} ORDER BY created_at ${tab === "orders" ? "ASC" : "DESC"} LIMIT $1 OFFSET $2`,
     [PAGE_SIZE + 1, page * PAGE_SIZE]
   );
   if (!orders.length) return <p className="text-[#5A5048]">Nothing here.</p>;
   return (
     <>
-      {orders.slice(0, PAGE_SIZE).map((order) => (
-        <article key={order.id} className={card}>
-          <div className="flex flex-wrap justify-between gap-2">
-            <Link href={`/order/${order.id}`} className="font-semibold underline">{order.number}</Link>
-            <span>{when(order.created_at)}</span>
-            <span>₹{order.total} · {order.channel} · <strong>{order.payment_status}</strong></span>
-          </div>
-          <Items items={order.items} />
-          {order.note && <p className="bg-[#E9DFCE]/60 rounded-lg p-3 whitespace-pre-wrap">{order.note}</p>}
-          <People customer={order.customer} />
-          <div className="flex flex-wrap gap-2 items-center">
-            <ActionForm action={updateOrder} className="flex flex-wrap gap-2 items-center">
-              <input type="hidden" name="id" value={order.id} />
-              <select key={order.status} name="status" defaultValue={order.status} aria-label="Status" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs">
-                {ORDER_STATUSES.map((s) => <option key={s}>{s}</option>)}
-              </select>
-              <input name="tracking" defaultValue={order.tracking} maxLength={200} placeholder="Courier and tracking no." aria-label="Tracking" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs" />
-              <input name="tracking_url" type="url" defaultValue={order.tracking_url} maxLength={500} placeholder="Tracking link (https://…)" aria-label="Tracking link" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs" />
-              <button className={button}>Save</button>
-            </ActionForm>
-            {(order.channel === "whatsapp" || order.channel === "cod") && order.payment_status === "pending" && order.status !== "cancelled" && (
-              <form action={markPaid}><input type="hidden" name="id" value={order.id} /><button className={button}>Payment received</button></form>
-            )}
-            {order.payment_status === "paid" && (
-              <ActionForm action={refundOrder} className="flex flex-wrap gap-2 items-center"
-                confirm={order.razorpay_payment_id ? `Send ₹${order.total} back to ${order.customer.name} through Razorpay?` : `Have you already returned ₹${order.total} to ${order.customer.name}? This only records it.`}>
+      {orders.slice(0, PAGE_SIZE).map((order) => {
+        const gift = order.tenure && order.status !== "cancelled" ? giftInBox(order.box) : undefined;
+        return (
+          <article key={order.id} className={card}>
+            <div className="flex flex-wrap justify-between gap-2">
+              <Link href={`/order/${order.id}`} className="font-semibold underline">{order.number}</Link>
+              <span>{when(order.created_at)}</span>
+              <span>₹{order.total} · {order.channel} · <strong>{order.payment_status}</strong></span>
+            </div>
+            {order.tenure && <p className="text-[#5A5048]">Monthly box {order.box} of {order.tenure}</p>}
+            <Items items={order.items} />
+            {gift && <p className="bg-[#FFCF70] text-[#4A1820] rounded-lg p-3 text-base font-semibold">Include gift: {gift.title}</p>}
+            {order.note && <p className="bg-[#E9DFCE]/60 rounded-lg p-3 whitespace-pre-wrap">{order.note}</p>}
+            <People customer={order.customer} />
+            <div className="flex flex-wrap gap-2 items-center">
+              <ActionForm action={updateOrder} className="flex flex-wrap gap-2 items-center">
                 <input type="hidden" name="id" value={order.id} />
-                <button className={button}>{order.razorpay_payment_id ? `Refund ₹${order.total}` : "Mark as refunded"}</button>
+                <select key={order.status} name="status" defaultValue={order.status} aria-label="Status" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs">
+                  {ORDER_STATUSES.map((s) => <option key={s}>{s}</option>)}
+                </select>
+                <input name="tracking" defaultValue={order.tracking} maxLength={200} placeholder="Courier and tracking no." aria-label="Tracking" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs" />
+                <input name="tracking_url" type="url" defaultValue={order.tracking_url} maxLength={500} placeholder="Tracking link (https://…)" aria-label="Tracking link" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs" />
+                <button className={button}>Save</button>
               </ActionForm>
-            )}
-          </div>
-        </article>
-      ))}
+              {(order.channel === "whatsapp" || order.channel === "cod") && order.payment_status === "pending" && order.status !== "cancelled" && (
+                <form action={markPaid}><input type="hidden" name="id" value={order.id} /><button className={button}>Payment received</button></form>
+              )}
+              {order.payment_status === "paid" && (
+                <ActionForm action={refundOrder} className="flex flex-wrap gap-2 items-center"
+                  confirm={order.razorpay_payment_id ? `Send ₹${order.total} back to ${order.customer.name} through Razorpay?` : `Have you already returned ₹${order.total} to ${order.customer.name}? This only records it.`}>
+                  <input type="hidden" name="id" value={order.id} />
+                  <button className={button}>{order.razorpay_payment_id ? `Refund ₹${order.total}` : "Mark as refunded"}</button>
+                </ActionForm>
+              )}
+            </div>
+          </article>
+        );
+      })}
       <div className="flex justify-between text-sm">
         {page > 0 ? <Link href={`/admin?tab=${tab}&page=${page - 1}`} className="underline">Previous</Link> : <span />}
         {orders.length > PAGE_SIZE && <Link href={`/admin?tab=${tab}&page=${page + 1}`} className="underline">Next</Link>}
@@ -95,6 +104,7 @@ async function Subscriptions() {
   if (!subs.length) return <p className="text-[#5A5048]">No monthly boxes yet.</p>;
   return subs.map((sub) => {
     const ended = ["cancelled", "completed", "expired"].includes(sub.status);
+    const next = GIFTS.find((gift) => gift.month > sub.boxes && gift.month <= sub.tenure);
     return (
       <article key={sub.id} className={card}>
         <div className="flex flex-wrap justify-between gap-2">
@@ -102,6 +112,7 @@ async function Subscriptions() {
           <span>{sub.plan_name} · ₹{sub.monthly_total}/month · box {sub.boxes} of {sub.tenure} · <strong>{sub.status}</strong></span>
         </div>
         <Items items={sub.items} />
+        {next && !ended && <p>Next gift: <strong>{next.title}</strong>, in box {next.month}</p>}
         <People customer={sub.customer} />
         {!ended && (
           <form action={updateSubscription} className="flex flex-wrap gap-4 items-center">
