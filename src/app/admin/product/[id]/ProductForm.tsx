@@ -59,7 +59,6 @@ export function ProductForm({ product }: { product: ProductRow | null }) {
       {field("ingredients", "Ingredients", { rows: 2, hint: "Copy exactly from the label, including allergens" })}
       {field("nutrition", "Nutrition", { rows: 2 })}
       {field("shelf_life", "Shelf life", { hint: "For example 3 months" })}
-      {field("image_url", "Photo link", { type: "url", hint: "Upload to a public bucket in Supabase Storage, then paste its public URL here" })}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="sold_out" defaultChecked={product?.sold_out} /> Sold out
       </label>

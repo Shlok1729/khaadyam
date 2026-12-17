@@ -43,7 +43,9 @@
 
 ## Adding Product Photos
 
-Put each photo in `public/products/`, named after the product's `id` in the `products` table, for example `lime-pickle.jpg`. JPG, PNG, WebP and AVIF work. Restart `npm run dev`, or deploy, and it appears everywhere. Products without a photo show a brass bowl in the family colour.
+Open `/admin` > Products > Edit and choose **Add photo**. It is shrunk in the browser, saved in the `product_photos` table and shown straight away.
+
+You can also put photos in `public/products/`, named after the product's `id` in the `products` table, for example `lime-pickle.jpg`. JPG, PNG, WebP and AVIF work. Restart `npm run dev`, or deploy, and it appears everywhere. Products without a photo show a brass bowl in the family colour.
 
 Products live in the `products` table and are edited at `/admin` under Products. `src/data/catalog.ts` only fills an empty database, and defines the families, meals and boxes. Delivery and discount rules are in `src/lib/pricing.ts`.
 

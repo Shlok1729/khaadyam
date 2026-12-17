@@ -2,9 +2,9 @@ import Image from "next/image";
 import { Product } from "@/data/catalog";
 import images from "@/data/product-images.json";
 
-/** A file in public/products wins over the image set in the database. */
+/** The photo added in /admin, or else a file in public/products. */
 export const productImage = (product: Product): string | undefined =>
-  (images as Record<string, string>)[product.id] ?? product.image;
+  product.image ?? (images as Record<string, string>)[product.id];
 
 /** The product's photo, or a brass katori in the family colour until one is added. */
 export function ProductPhoto({ product, lang, sizes, label = true }: { product: Product; lang: string; sizes: string; label?: boolean }) {

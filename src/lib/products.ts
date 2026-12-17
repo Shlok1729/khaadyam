@@ -26,10 +26,6 @@ export interface ProductRow extends Record<string, unknown> {
 export const slugify = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** Photos must come from our own Supabase Storage. */
-export const isOwnPhoto = (url: string) =>
-  /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/\S+$/.test(url);
-
 function toProduct(row: ProductRow): Product {
   const note = row.amma_note || row.tagline;
   return {
@@ -46,7 +42,7 @@ function toProduct(row: ProductRow): Product {
     variants: [{ id: row.id, weight: row.weight, price: row.price }],
     accentColor: FOOD_FAMILIES.find((f) => f.id === row.family)?.accentColor ?? "#5F252D",
     soldOut: row.sold_out,
-    image: isOwnPhoto(row.image_url) ? row.image_url : undefined,
+    image: row.image_url || undefined,
     ingredients: row.ingredients || undefined,
     nutrition: row.nutrition || undefined,
     shelfLife: row.shelf_life || undefined,

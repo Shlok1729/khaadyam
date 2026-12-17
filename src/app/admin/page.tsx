@@ -119,7 +119,7 @@ async function Products() {
       <ul className={card}>
         {products.map((p) => (
           <li key={p.id} className="flex items-center justify-between gap-3">
-            <span className={p.sold_out ? "text-[#B45431]" : ""}>{p.name} · {p.weight} · ₹{p.price}{p.sold_out && " (sold out)"}</span>
+            <span className={p.sold_out ? "text-[#B45431]" : ""}>{p.name} · {p.weight} · ₹{p.price}{p.sold_out && " (sold out)"}{!p.image_url && " · no photo"}</span>
             <div className="flex gap-2 shrink-0">
               <Link href={`/admin/product/${p.id}`} className={button}>Edit</Link>
               <form action={setStock}>

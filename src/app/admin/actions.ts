@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -7,7 +8,7 @@ import { FOOD_FAMILIES } from "@/data/catalog";
 import { adminConfigured, endSession, passwordMatches, requireAdmin, startSession } from "@/lib/admin";
 import { allow, clientIp, query } from "@/lib/db";
 import { getSubscriptionRecord, ORDER_STATUSES, setSubscriptionStatus } from "@/lib/orders";
-import { isOwnPhoto, slugify } from "@/lib/products";
+import { slugify } from "@/lib/products";
 import { changeSubscription } from "@/lib/razorpay";
 import { text } from "@/lib/validation";
 
@@ -72,14 +73,12 @@ export async function saveProduct(_previous: string, form: FormData): Promise<st
   const weight = value("weight", 20);
   const family = value("family", 50);
   const tagline = value("tagline", 150);
-  const image_url = value("image_url", 500);
   if (!name || !weight || !tagline) return "Name, pack size and short line are needed.";
   if (!Number.isInteger(price) || price < 1 || price > 100000) return "Enter the price in whole rupees.";
   if (!FOOD_FAMILIES.some((f) => f.id === family)) return "Choose a family.";
-  if (image_url && !isOwnPhoto(image_url)) return "The photo link must be a public file in your Supabase Storage.";
 
   const fields: Record<string, string | number | boolean> = {
-    name, price, weight, family, tagline, image_url,
+    name, price, weight, family, tagline,
     name_kn: value("name_kn", 100),
     description: value("description", 1000),
     amma_note: value("amma_note", 500),
@@ -104,9 +103,39 @@ export async function saveProduct(_previous: string, form: FormData): Promise<st
       [newId, ...values]
     );
     if (!added.length) return "There is already a product with this name.";
+    revalidatePath("/", "layout");
+    redirect(`/admin/product/${newId}`); // the photo is added there
   }
   revalidatePath("/", "layout");
   redirect("/admin?tab=products");
+}
+
+/** Saves the JPEG made by PhotoUpload, replacing any earlier photo. Returns a problem, or "". */
+export async function savePhoto(form: FormData): Promise<string> {
+  await requireAdmin();
+  const photo = form.get("photo");
+  if (!(photo instanceof File) || photo.size > 900_000) return "This photo is too large.";
+  const data = Buffer.from(await photo.arrayBuffer());
+  if (data.subarray(0, 3).toString("hex") !== "ffd8ff") return "This is not a JPG photo.";
+  const photoId = randomUUID();
+  const saved = await query(
+    `WITH product AS (
+       UPDATE products SET image_url = '/photos/' || $1::text, updated_at = now() WHERE id = $2 RETURNING id
+     )
+     INSERT INTO product_photos (id, product_id, data) SELECT $1::text, id, $3 FROM product
+     ON CONFLICT (product_id) DO UPDATE SET id = excluded.id, data = excluded.data
+     RETURNING id`,
+    [photoId, text(form.get("id"), 100), data]
+  );
+  if (!saved.length) return "This product no longer exists.";
+  revalidatePath("/", "layout");
+  return "";
+}
+
+export async function removePhoto(id: string) {
+  await requireAdmin();
+  await query("WITH gone AS (DELETE FROM product_photos WHERE product_id = $1) UPDATE products SET image_url = '', updated_at = now() WHERE id = $1", [text(id, 100)]);
+  revalidatePath("/", "layout");
 }
 
 export async function reviewMemory(form: FormData) {

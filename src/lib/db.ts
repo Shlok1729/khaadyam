@@ -9,7 +9,7 @@ interface Db {
 }
 
 // Raise this number whenever SCHEMA changes, so it runs once more.
-const SCHEMA_VERSION = "khaadyam store v2";
+const SCHEMA_VERSION = "khaadyam store v3";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS products (
@@ -32,6 +32,11 @@ CREATE TABLE IF NOT EXISTS products (
   image_url TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS product_photos (
+  id TEXT PRIMARY KEY,
+  product_id TEXT UNIQUE NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  data BYTEA NOT NULL
 );
 CREATE TABLE IF NOT EXISTS subscriptions (
   id TEXT PRIMARY KEY,
@@ -88,6 +93,7 @@ ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE memories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE product_photos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rate_limits ENABLE ROW LEVEL SECURITY;
 `;
 
