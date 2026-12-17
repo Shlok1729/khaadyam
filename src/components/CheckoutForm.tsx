@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import React, { useState } from "react";
-import { Lock } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { ChevronDown, Lock } from "lucide-react";
+import { box, Field, link, quiet, submit as button, useWords } from "@/app/account/ui";
+import { ItemsPlate, OrderSummary } from "@/components/OrderParts";
+import { ServingPlate } from "@/components/ServingPlate";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { Catalog, linesForProducts } from "@/data/catalog";
 import { openRazorpay } from "@/lib/openRazorpay";
-import { quoteOrder, quoteSubscription, ResolvedLine, Tenure } from "@/lib/pricing";
+import { quoteOrder, quoteSubscription, ResolvedLine, Tenure, TENURE_DISCOUNT } from "@/lib/pricing";
 import { SITE } from "@/lib/site";
 import { usePersisted } from "@/lib/usePersisted";
 import { Customer, STATES } from "@/lib/validation";
@@ -37,10 +40,24 @@ function resolvePlan(plan: string, catalog: Catalog, customList: ResolvedLine[])
   return null;
 }
 
-const input =
-  "w-full p-3 bg-white border border-[#D9CFBF] rounded-xl text-sm text-[#1D1A17] focus:outline-2 focus:outline-[#5F252D]";
-
 type Channel = "razorpay" | "cod" | "whatsapp";
+
+const TENURES: Tenure[] = [6, 9, 12];
+const choice = "relative rounded-2xl border-2 cursor-pointer transition-smooth has-focus-visible:outline-2 outline-offset-2 outline-[#5F252D]";
+const picking = (on: boolean) => (on ? "border-[#5F252D] bg-white" : "border-[#D9CFBF] hover:border-[#B9AB97]");
+
+function Step({ title, children }: { title: string; children: React.ReactNode }) {
+  const { kn } = useWords();
+  return (
+    <section>
+      <h2 className={`mb-4 text-2xl md:text-3xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** The sold-out reply names the products, so it cannot be a fixed sentence. */
+const soldOutKn = (reply: string) => reply.replace(/^Sold out right now: (.*)\. Remove it to continue\.$/, "ಈಗ ಖಾಲಿಯಾಗಿದೆ: $1. ಮುಂದುವರಿಯಲು ಅದನ್ನು ತೆಗೆಯಿರಿ.");
 
 export function CheckoutForm({ plan, account, online, cod }: {
   plan: string | null;
@@ -50,16 +67,16 @@ export function CheckoutForm({ plan, account, online, cod }: {
   cod: boolean;
 }) {
   const router = useRouter();
-  const {
-    lang, plateItems, clearPlate, boxNote, setBoxNote, customList,
-    subscriptionTenure, setSubscriptionTenure, catalog,
-  } = useKhaadyam();
-  const kn = lang === "kn";
+  const { plateItems, clearPlate, boxNote, setBoxNote, customList, subscriptionTenure, setSubscriptionTenure, catalog } = useKhaadyam();
+  const { kn, t, translate } = useWords();
+  const serif = kn ? "font-kannada" : "font-serif-brand";
   const [saved, setSaved] = usePersisted<Customer>("khaadyam_address", EMPTY, parseSaved);
   const [edits, setEdits] = useState<Partial<Customer>>({});
   const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** The order already made for exactly this request, so paying again after closing the payment window does not make another. */
+  const made = useRef<{ request: string; result: Record<string, string> } | null>(null);
 
   const channels: Channel[] = [
     ...(online ? (["razorpay"] as const) : []),
@@ -68,55 +85,52 @@ export function CheckoutForm({ plan, account, online, cod }: {
   ];
   const [chosen, setChosen] = useState<Channel | null>(null);
   const channel = chosen ?? channels[0];
-  const channelLabel: Record<Channel, [string, string]> = {
-    razorpay: kn ? ["ಆನ್‌ಲೈನ್ ಪಾವತಿ", "ಯುಪಿಐ, ಕಾರ್ಡ್, ನೆಟ್‌ಬ್ಯಾಂಕಿಂಗ್ · Razorpay"] : ["Pay online", "UPI, cards and netbanking, handled securely by Razorpay"],
-    cod: kn ? ["ತಲುಪಿದಾಗ ನಗದು", "ಪಾರ್ಸೆಲ್ ಬಂದಾಗ ಪಾವತಿಸಿ"] : ["Cash on delivery", "Pay when the parcel arrives"],
-    whatsapp: kn ? ["ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಆರ್ಡರ್", "ಅಲ್ಲಿ ದೃಢಪಡಿಸಿ ಪಾವತಿಸಿ"] : ["Order on WhatsApp", "We confirm and take payment there"],
+  const ways: Record<Channel, [string, string]> = {
+    razorpay: [t("Pay online", "ಆನ್‌ಲೈನ್ ಪಾವತಿ"), t("UPI, cards or netbanking, through Razorpay", "ಯುಪಿಐ, ಕಾರ್ಡ್ ಅಥವಾ ನೆಟ್‌ಬ್ಯಾಂಕಿಂಗ್, ರೇಜರ್‌ಪೇ ಮೂಲಕ")],
+    cod: [t("Cash on delivery", "ತಲುಪಿದಾಗ ನಗದು"), t("Pay when the parcel arrives", "ಪಾರ್ಸೆಲ್ ಬಂದಾಗ ಪಾವತಿಸಿ")],
+    whatsapp: [t("Order on WhatsApp", "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಆರ್ಡರ್"), t("We confirm and take payment there", "ಅಲ್ಲೇ ಖಚಿತಪಡಿಸಿ ಪಾವತಿ ಪಡೆಯುತ್ತೇವೆ")],
   };
 
   const [addressId, setAddressId] = useState(account?.addresses[0]?.id ?? "new");
+  const [allAddresses, setAllAddresses] = useState(false);
   const picked = account?.addresses.find((a) => a.id === addressId)?.details;
   const base: Customer = account ? { ...EMPTY, name: account.name, phone: account.phone, ...picked, email: account.email } : saved;
-  const customer = { ...base, ...edits };
+  // A saved address is sent as it is. Only a new one has fields to fill in.
+  const customer = picked ? base : { ...base, ...edits };
   const subscription = plan ? resolvePlan(plan, catalog, customList) : null;
   const items = plan ? subscription?.items ?? [] : plateItems;
   const quote = plan ? quoteSubscription(items, subscriptionTenure) : quoteOrder(items);
+  const lines = items.map(({ product, variant, quantity }) => ({ productId: product.id, variantId: variant.id, title: product.title, weight: variant.weight, price: variant.price, quantity }));
 
-  const field = (name: keyof Customer, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <label className="flex flex-col gap-1 text-xs font-semibold text-[#1D1A17]">
-      {label}
-      <input
-        name={name}
-        className={input}
-        value={customer[name]}
-        onChange={(e) => setEdits((prev) => ({ ...prev, [name]: e.target.value }))}
-        {...extra}
-      />
-    </label>
-  );
+  const field = (name: keyof Customer) => ({
+    name,
+    value: customer[name],
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => setEdits((prev) => ({ ...prev, [name]: event.target.value })),
+  });
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: plan ? "subscription" : "order",
-          channel,
-          lines: items.map((i) => ({ variantId: i.variant.id, quantity: i.quantity })),
-          tenure: subscriptionTenure,
-          planName: subscription?.name,
-          customer,
-          saveAddress: Boolean(account) && remember,
-          note: boxNote,
-          expectedTotal: quote.total,
-        }),
+      const request = JSON.stringify({
+        mode: plan ? "subscription" : "order",
+        channel,
+        lines: lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
+        tenure: subscriptionTenure,
+        planName: subscription?.name,
+        customer,
+        saveAddress: Boolean(account) && !picked && remember,
+        note: boxNote,
+        expectedTotal: quote.total,
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      if (made.current?.request !== request) {
+        const response = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: request });
+        const reply = await response.json();
+        if (!response.ok) throw new Error(reply.error);
+        made.current = { request, result: reply };
+      }
+      const { result } = made.current;
       if (!account) {
         setSaved(remember ? customer : EMPTY);
         if (!remember) setEdits(customer);
@@ -130,11 +144,7 @@ export function CheckoutForm({ plan, account, online, cod }: {
           razorpayId: plan ? result.razorpaySubscriptionId : result.razorpayOrderId,
           customer,
         });
-        if (!paid) {
-          setError(kn ? "ಪಾವತಿ ಪೂರ್ಣವಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ." : "The payment was not completed. You can try again when you are ready.");
-          setBusy(false);
-          return;
-        }
+        if (!paid) throw new Error("The payment was not completed. You can try again when you are ready.");
       }
       if (!plan) clearPlate();
       router.push(result.url);
@@ -146,141 +156,141 @@ export function CheckoutForm({ plan, account, online, cod }: {
 
   if (items.length === 0) {
     return (
-      <main className="flex-1 flex flex-col items-center justify-center text-center px-4 py-24 gap-4">
-        <h1 className="font-serif-brand text-3xl">
-          {busy ? (kn ? "ನಿಮ್ಮ ಆರ್ಡರ್ ತೆರೆಯುತ್ತಿದೆ…" : "Opening your order…") : kn ? "ನಿಮ್ಮ ತಟ್ಟೆ ಖಾಲಿಯಾಗಿದೆ" : "There is nothing to check out yet"}
+      <main className="flex-1 flex flex-col items-center justify-center text-center px-4 py-14">
+        {!busy && <ServingPlate products={[]} label={() => ""} onOpen={() => {}} className="w-52 md:w-64 mb-8" />}
+        <h1 role="status" className={`text-3xl md:text-4xl leading-tight text-balance ${serif}`}>
+          {busy ? t("Opening your order…", "ನಿಮ್ಮ ಆರ್ಡರ್ ತೆರೆಯುತ್ತಿದೆ…") : plan ? t("There is nothing in this box yet", "ಈ ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ") : t("Your plate is empty", "ನಿಮ್ಮ ತಟ್ಟೆ ಖಾಲಿಯಾಗಿದೆ")}
         </h1>
-        {!busy && (
-          <Link href="/pantry" className="bg-[#5F252D] text-[#F4EFE6] px-6 py-3 rounded-full text-sm font-semibold">
-            {kn ? "ಅಡುಗೆಮನೆ ನೋಡಿ" : "Browse the pantry"}
-          </Link>
-        )}
+        {!busy && <Link href="/pantry" className={`${button} mt-6! px-8 inline-flex items-center justify-center`}>{t("Browse the pantry", "ಪದಾರ್ಥಗಳನ್ನು ನೋಡಿ")}</Link>}
       </main>
     );
   }
 
   return (
-    <main className="w-full max-w-5xl mx-auto px-4 md:px-8 py-10 md:py-16">
-      <h1 className="font-serif-brand text-3xl md:text-5xl mb-8">
-        {plan ? (kn ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ" : "Your monthly box") : kn ? "ಚೆಕ್‌ಔಟ್" : "Checkout"}
-      </h1>
-      <form onSubmit={submit} className="grid md:grid-cols-[1fr_22rem] gap-8 items-start">
-        <div className="flex flex-col gap-4">
-          <h2 className="font-semibold text-[#5F252D]">{kn ? "ಎಲ್ಲಿಗೆ ಕಳಿಸಬೇಕು?" : "Where should we send it?"}</h2>
-          {!account && (
-            <p className="text-sm text-[#5A5048]">
-              {kn ? "ಖಾತೆ ಇದೆಯೇ? " : "Have an account? "}
-              <Link href={`/account/login?next=${encodeURIComponent(plan ? `/checkout?plan=${plan}` : "/checkout")}`} className="underline">{kn ? "ಲಾಗಿನ್ ಮಾಡಿ" : "Log in"}</Link>
-              {kn ? ". ಖಾತೆ ಇಲ್ಲದೆಯೂ ಆರ್ಡರ್ ಮಾಡಬಹುದು." : ". You can also order without one."}
-            </p>
+    <main className="w-full max-w-6xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
+      <h1 className={`text-4xl md:text-5xl leading-tight ${serif}`}>{plan ? t("Start your monthly box", "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ ಶುರುಮಾಡಿ") : t("Checkout", "ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಿ")}</h1>
+      {!account && (
+        <p className="mt-2 text-base md:text-lg text-[#5A5048]">
+          {t("No account needed. If you have one,", "ಖಾತೆ ಬೇಕಿಲ್ಲ. ಈಗಾಗಲೇ ಇದ್ದರೆ,")}{" "}
+          <Link href={`/account/login?next=${encodeURIComponent(plan ? `/checkout?plan=${plan}` : "/checkout")}`} className={link}>{t("log in", "ಲಾಗಿನ್ ಮಾಡಿ")}</Link>
+          {t(" to use your saved addresses.", ".")}
+        </p>
+      )}
+      <form onSubmit={submit} className="mt-8 md:mt-10 grid lg:grid-cols-[minmax(0,1fr)_26rem] gap-x-14 gap-y-10 items-start">
+        <div className="flex flex-col gap-10 md:gap-12">
+          {plan && (
+            <Step title={t("For how long?", "ಎಷ್ಟು ಕಾಲ?")}>
+              <div role="radiogroup" aria-label={t("For how long?", "ಎಷ್ಟು ಕಾಲ?")} className="grid grid-cols-3 gap-2 md:gap-3">
+                {TENURES.map((months) => {
+                  const saving = Math.round(TENURE_DISCOUNT[months] * 100);
+                  return (
+                    <label key={months} className={`${choice} py-3 px-1 text-center ${picking(months === subscriptionTenure)}`}>
+                      <input type="radio" name="tenure" className="sr-only" checked={months === subscriptionTenure} onChange={() => setSubscriptionTenure(months)} />
+                      <span className="block text-lg font-semibold">{t(`${months} months`, `${months} ತಿಂಗಳು`)}</span>
+                      <span className={`block text-base ${saving ? "text-[#3F5524]" : "text-[#5A5048]"}`}>{saving ? t(`Save ${saving}%`, `${saving}% ಉಳಿತಾಯ`) : t("Full price", "ಪೂರ್ಣ ಬೆಲೆ")}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </Step>
           )}
-          {account && account.addresses.length > 0 && (
-            <fieldset className="grid sm:grid-cols-2 gap-3">
-              <legend className="sr-only">{kn ? "ಉಳಿಸಿದ ವಿಳಾಸಗಳು" : "Saved addresses"}</legend>
-              {[...account.addresses, { id: "new", details: null }].map(({ id, details }) => (
-                <label key={id} className={`border rounded-xl p-3 text-sm flex gap-2 cursor-pointer ${id === addressId ? "border-[#5F252D] bg-[#FBF8F2]" : "border-[#D9CFBF]"}`}>
-                  <input type="radio" name="savedAddress" checked={id === addressId} onChange={() => { setAddressId(id); setEdits({}); }} />
-                  {details ? <span><strong>{details.name}</strong><br />{details.line1}, {details.city} {details.pincode}</span> : <span>{kn ? "ಹೊಸ ವಿಳಾಸ" : "A new address"}</span>}
+
+          <Step title={t("Where should we bring it?", "ಎಲ್ಲಿಗೆ ತರೋಣ?")}>
+            {account && account.addresses.length > 0 && (
+              <div role="radiogroup" aria-label={t("Saved addresses", "ಉಳಿಸಿದ ವಿಳಾಸಗಳು")} className="grid sm:grid-cols-2 gap-3">
+                {[...account.addresses.slice(0, allAddresses ? undefined : 3), { id: "new", details: null }].map(({ id, details }) => (
+                  <label key={id} className={`${choice} p-4 flex items-start gap-3 text-base leading-relaxed ${picking(id === addressId)}`}>
+                    <input type="radio" name="savedAddress" className="mt-1 shrink-0 w-5 h-5 accent-[#5F252D]" checked={id === addressId} onChange={() => setAddressId(id)} />
+                    {details ? (
+                      <span className="min-w-0 break-words">
+                        <strong className="block font-semibold">{details.name}</strong>
+                        {[details.line1, details.line2].filter(Boolean).join(", ")}, {details.city} {details.pincode}
+                        <span className="block text-[#5A5048]">{details.phone}</span>
+                      </span>
+                    ) : <span className="font-semibold">{t("A new address", "ಹೊಸ ವಿಳಾಸ")}</span>}
+                  </label>
+                ))}
+              </div>
+            )}
+            {account && account.addresses.length > 3 && !allAddresses && (
+              <button type="button" onClick={() => setAllAddresses(true)} className={`${quiet} mt-4`}>{t(`Show all ${account.addresses.length} addresses`, `ಎಲ್ಲಾ ${account.addresses.length} ವಿಳಾಸ ತೋರಿಸಿ`)}</button>
+            )}
+            {!picked && (
+              <div className={`flex flex-col gap-5 ${account?.addresses.length ? "mt-6" : ""}`}>
+                <div className="grid sm:grid-cols-2 gap-5">
+                  <Field {...field("name")} label={t("Full name", "ಪೂರ್ಣ ಹೆಸರು")} minLength={2} maxLength={100} autoComplete="name" />
+                  <Field {...field("phone")} label={t("Mobile number", "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ")} type="tel" maxLength={20} autoComplete="tel" />
+                </div>
+                {!account && <Field {...field("email")} required={false} label={t("Email (optional)", "ಇಮೇಲ್ (ಬೇಕಿದ್ದರೆ)")} type="email" maxLength={200} autoComplete="email" />}
+                <Field {...field("line1")} label={t("House number and street", "ಮನೆ ಸಂಖ್ಯೆ ಮತ್ತು ಬೀದಿ")} minLength={5} maxLength={200} autoComplete="address-line1" />
+                <Field {...field("line2")} required={false} label={t("Area or landmark (optional)", "ಬಡಾವಣೆ ಅಥವಾ ಗುರುತು (ಬೇಕಿದ್ದರೆ)")} maxLength={200} autoComplete="address-line2" />
+                <div className="grid sm:grid-cols-2 gap-5">
+                  <Field {...field("city")} label={t("City or town", "ಊರು")} maxLength={100} autoComplete="address-level2" />
+                  <Field {...field("pincode")} label={t("PIN code", "ಪಿನ್ ಕೋಡ್")} inputMode="numeric" pattern="[1-9][0-9]{5}" title={t("6-digit PIN code", "6 ಅಂಕಿಯ ಪಿನ್ ಕೋಡ್")} maxLength={6} autoComplete="postal-code" />
+                </div>
+                <div>
+                  <label htmlFor="state" className="block mb-1.5 text-base font-medium">{t("State", "ರಾಜ್ಯ")}</label>
+                  <div className="relative">
+                    <select id="state" className={`${box} appearance-none`} value={customer.state} autoComplete="address-level1" onChange={(event) => setEdits((prev) => ({ ...prev, state: event.target.value }))}>
+                      {STATES.map((state) => <option key={state}>{state}</option>)}
+                    </select>
+                    <ChevronDown aria-hidden className="absolute right-4 top-4.5 w-5 h-5 text-[#5A5048] pointer-events-none" />
+                  </div>
+                </div>
+                <label className="min-h-11 flex items-center gap-3 text-base cursor-pointer">
+                  <input type="checkbox" className="shrink-0 w-5 h-5 accent-[#5F252D]" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+                  {account ? t("Save this address to my account", "ಈ ವಿಳಾಸ ನನ್ನ ಖಾತೆಯಲ್ಲಿ ಉಳಿಸಿ") : t("Remember this address on this device", "ಈ ಸಾಧನದಲ್ಲಿ ವಿಳಾಸ ನೆನಪಿಡಿ")}
                 </label>
-              ))}
-            </fieldset>
+              </div>
+            )}
+          </Step>
+
+          {channels.length > 0 && (
+            <Step title={channels.length === 1 ? t("Payment", "ಪಾವತಿ") : t("How would you like to pay?", "ಹೇಗೆ ಪಾವತಿಸುತ್ತೀರಿ?")}>
+              {channels.length === 1 ? <p className="text-base"><strong className="font-semibold">{ways[channel][0]}</strong><span className="block text-[#5A5048]">{ways[channel][1]}</span></p> : (
+                <div role="radiogroup" aria-label={t("How would you like to pay?", "ಹೇಗೆ ಪಾವತಿಸುತ್ತೀರಿ?")} className="flex flex-col gap-3">
+                  {channels.map((key) => (
+                    <label key={key} className={`${choice} p-4 flex items-start gap-3 text-base ${picking(key === channel)}`}>
+                      <input type="radio" name="channel" className="mt-0.5 shrink-0 w-5 h-5 accent-[#5F252D]" checked={key === channel} onChange={() => setChosen(key)} />
+                      <span><strong className="block font-semibold">{ways[key][0]}</strong><span className="text-[#5A5048]">{ways[key][1]}</span></span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </Step>
           )}
-          <div className="grid sm:grid-cols-2 gap-4">
-            {field("name", kn ? "ಪೂರ್ಣ ಹೆಸರು" : "Full name", { required: true, minLength: 2, maxLength: 100, autoComplete: "name" })}
-            {field("phone", kn ? "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ" : "Mobile number", { required: true, type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 20 })}
-          </div>
-          {field("email", kn ? "ಇಮೇಲ್ (ಐಚ್ಛಿಕ)" : "Email (optional)", { type: "email", autoComplete: "email", maxLength: 200 })}
-          {field("line1", kn ? "ಮನೆ ಸಂಖ್ಯೆ ಮತ್ತು ರಸ್ತೆ" : "House number and street", { required: true, minLength: 5, maxLength: 200, autoComplete: "address-line1" })}
-          {field("line2", kn ? "ಬಡಾವಣೆ, ಹೆಗ್ಗುರುತು (ಐಚ್ಛಿಕ)" : "Area, landmark (optional)", { maxLength: 200, autoComplete: "address-line2" })}
-          <div className="grid sm:grid-cols-3 gap-4">
-            {field("city", kn ? "ಊರು" : "City or town", { required: true, maxLength: 100, autoComplete: "address-level2" })}
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              {kn ? "ರಾಜ್ಯ" : "State"}
-              <select className={input} value={customer.state} autoComplete="address-level1"
-                onChange={(e) => setEdits((prev) => ({ ...prev, state: e.target.value }))}>
-                {STATES.map((state) => <option key={state}>{state}</option>)}
-              </select>
-            </label>
-            {field("pincode", kn ? "ಪಿನ್‌ಕೋಡ್" : "PIN code", { required: true, inputMode: "numeric", pattern: "[1-9][0-9]{5}", title: "6-digit PIN code", autoComplete: "postal-code", maxLength: 6 })}
-          </div>
+
           {!plan && (
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              {kn ? "ಪೆಟ್ಟಿಗೆಗೆ ಸಂದೇಶ (ಐಚ್ಛಿಕ)" : "Note for the box (optional)"}
-              <textarea rows={3} maxLength={500} className={input} value={boxNote} onChange={(e) => setBoxNote(e.target.value)} />
+            <label className="block">
+              <span className={`text-2xl md:text-3xl leading-tight ${serif}`}>{t("A note for the box", "ಪೆಟ್ಟಿಗೆಗೆ ಒಂದು ಸಂದೇಶ")}</span>
+              <textarea rows={2} maxLength={500} value={boxNote} onChange={(event) => setBoxNote(event.target.value)} placeholder={t("Optional, for example: With love for Ajji", "ಬೇಕಿದ್ದರೆ ಮಾತ್ರ. ಉದಾ: ಅಜ್ಜಿಗೆ ಪ್ರೀತಿಯಿಂದ")}
+                className="mt-3 w-full p-4 rounded-xl bg-white border border-[#B9AB97] text-base placeholder:text-[#6B6157] focus:outline-2 outline-[#5F252D] resize-none" />
             </label>
           )}
-          <label className="flex items-center gap-2 text-xs text-[#5A5048]">
-            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            {kn ? (account ? "ನನ್ನ ಖಾತೆಯಲ್ಲಿ ವಿಳಾಸ ಉಳಿಸಿ" : "ಈ ಸಾಧನದಲ್ಲಿ ವಿಳಾಸ ಉಳಿಸಿ") : account ? "Save this address to my account" : "Remember this address on this device"}
-          </label>
         </div>
 
-        <aside className="bg-[#F4EFE6] border border-[#D9CFBF] rounded-3xl p-6 flex flex-col gap-4 md:sticky md:top-28">
-          {subscription && (
-            <>
-              <h2 className="font-serif-brand text-xl">{kn ? subscription.nameKn : subscription.name}</h2>
-              <label className="flex items-center justify-between text-xs font-semibold">
-                {kn ? "ಅವಧಿ" : "For how long"}
-                <select value={subscriptionTenure} className="p-2 bg-white border border-[#D9CFBF] rounded-lg"
-                  onChange={(e) => setSubscriptionTenure(Number(e.target.value) as Tenure)}>
-                  <option value={6}>{kn ? "6 ತಿಂಗಳು" : "6 months"}</option>
-                  <option value={9}>{kn ? "9 ತಿಂಗಳು (5% ಉಳಿತಾಯ)" : "9 months (save 5%)"}</option>
-                  <option value={12}>{kn ? "12 ತಿಂಗಳು (10% ಉಳಿತಾಯ)" : "12 months (save 10%)"}</option>
-                </select>
-              </label>
-            </>
-          )}
-          <ul className="flex flex-col gap-2 text-sm">
-            {items.map(({ product, variant, quantity }) => (
-              <li key={variant.id} className="flex justify-between gap-3">
-                <span>{quantity} × {kn ? product.kannadaTitle : product.title} <span className="text-[#6B6157]">({variant.weight})</span></span>
-                <span>₹{variant.price * quantity}</span>
-              </li>
-            ))}
-          </ul>
-          <dl className="border-t border-[#D9CFBF] pt-3 text-sm flex flex-col gap-1">
-            <div className="flex justify-between"><dt>{kn ? "ಉಪಮೊತ್ತ" : "Subtotal"}</dt><dd>₹{quote.subtotal}</dd></div>
-            {quote.discount > 0 && <div className="flex justify-between text-[#506D41]"><dt>{kn ? "ರಿಯಾಯಿತಿ" : "Tenure saving"}</dt><dd>−₹{quote.discount}</dd></div>}
-            <div className="flex justify-between"><dt>{kn ? "ವಿತರಣೆ" : "Delivery"}</dt><dd>{quote.delivery ? `₹${quote.delivery}` : kn ? "ಉಚಿತ" : "Free"}</dd></div>
-            <div className="flex justify-between font-serif-brand text-xl text-[#5F252D] pt-2">
-              <dt>{plan ? (kn ? "ಪ್ರತಿ ತಿಂಗಳು" : "Every month") : kn ? "ಒಟ್ಟು" : "Total"}</dt><dd>₹{quote.total}</dd>
-            </div>
-          </dl>
+        <aside className="rounded-3xl bg-[#EFE5D6] p-5 md:p-8 lg:sticky lg:top-24">
+          <ItemsPlate items={lines} className="w-44 md:w-52 mx-auto mt-1 mb-5" />
+          <h2 className={`mb-1 text-2xl md:text-3xl leading-tight ${serif}`}>{subscription ? (kn ? subscription.nameKn : subscription.name) : t("Your plate", "ನಿಮ್ಮ ತಟ್ಟೆ")}</h2>
+          <OrderSummary items={lines} {...quote} monthly={Boolean(plan)} />
           {plan && (
-            <p className="text-xs text-[#5A5048]">
-              {kn
-                ? `ಇಂದು ₹${quote.total}, ನಂತರ ${subscriptionTenure} ತಿಂಗಳವರೆಗೆ ಪ್ರತಿ ತಿಂಗಳೂ ಅಷ್ಟೇ ಮೊತ್ತ ಸ್ವಯಂ ಪಾವತಿಯಾಗುತ್ತದೆ. ಯಾವಾಗ ಬೇಕಾದರೂ ರದ್ದುಮಾಡಿ.`
-                : `You pay ₹${quote.total} today, then the same amount automatically each month, ${subscriptionTenure} payments in all. Cancel any time.`}
+            <p className="mt-4 text-base leading-relaxed text-[#3D352E]">
+              {t(`You pay ₹${quote.total} today, then the same amount each month, ${subscriptionTenure} payments in all. Cancel any time.`, `ಇಂದು ₹${quote.total}, ನಂತರ ಪ್ರತಿ ತಿಂಗಳೂ ಅಷ್ಟೇ. ಒಟ್ಟು ${subscriptionTenure} ಪಾವತಿಗಳು. ಯಾವಾಗ ಬೇಕಾದರೂ ರದ್ದು ಮಾಡಬಹುದು.`)}
             </p>
           )}
-          {error && <p role="alert" className="text-sm text-[#B45431] font-medium">{error}</p>}
-          {channels.length > 1 && (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-xs font-semibold mb-2">{kn ? "ಹೇಗೆ ಪಾವತಿಸುತ್ತೀರಿ?" : "How would you like to pay?"}</legend>
-              {channels.map((key) => (
-                <label key={key} className={`border rounded-xl p-3 text-sm flex gap-3 items-start cursor-pointer ${key === channel ? "border-[#5F252D] bg-white" : "border-[#D9CFBF]"}`}>
-                  <input type="radio" name="channel" className="mt-1" checked={key === channel} onChange={() => setChosen(key)} />
-                  <span><strong>{channelLabel[key][0]}</strong><span className="block text-xs text-[#6B6157]">{channelLabel[key][1]}</span></span>
-                </label>
-              ))}
-            </fieldset>
-          )}
+          {error && <p role="alert" className="mt-5 px-4 py-3 rounded-xl bg-[#F6E1DA] text-base text-[#7A1F14]">{kn ? soldOutKn(translate(error)) : error}</p>}
           {channel ? (
-            <>
-              <button type="submit" disabled={busy}
-                className="w-full bg-[#5F252D] hover:bg-[#461920] disabled:opacity-60 text-[#F4EFE6] py-3.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer">
-                {channel === "razorpay" && <Lock className="w-4 h-4" />}
-                {busy ? (kn ? "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…" : "Please wait…")
-                  : plan ? (kn ? "ಪ್ರಾರಂಭಿಸಿ ಮತ್ತು ಪಾವತಿಸಿ" : "Start and pay")
-                  : channel === "razorpay" ? (kn ? `₹${quote.total} ಪಾವತಿಸಿ` : `Pay ₹${quote.total}`)
-                  : kn ? "ಆರ್ಡರ್ ಮಾಡಿ" : "Place order"}
-              </button>
-              {channels.length === 1 && <p className="text-[11px] text-center text-[#6B6157]">{channelLabel[channel].join(" · ")}</p>}
-            </>
+            <button disabled={busy} className={`${button} mt-5! w-full flex items-center justify-center gap-2`}>
+              {channel === "razorpay" && !busy && <Lock aria-hidden className="w-4 h-4" />}
+              {busy ? t("Please wait…", "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…")
+                : plan ? t(`Start, and pay ₹${quote.total}`, `ಶುರುಮಾಡಿ, ₹${quote.total} ಪಾವತಿಸಿ`)
+                : channel === "razorpay" ? t(`Pay ₹${quote.total}`, `₹${quote.total} ಪಾವತಿಸಿ`)
+                : t("Place my order", "ಆರ್ಡರ್ ಮಾಡಿ")}
+            </button>
           ) : (
-            <p className="text-sm text-[#5A5048]">
-              {kn ? "ಆನ್‌ಲೈನ್ ಪಾವತಿ ಸದ್ಯ ಲಭ್ಯವಿಲ್ಲ." : "Online payment is not available right now."}{" "}
-              <Link href="/policies/contact" className="underline">{kn ? "ಸಂಪರ್ಕಿಸಿ" : "Contact us to order"}</Link>.
+            <p className="mt-5 text-base leading-relaxed">
+              {t("We cannot take orders on the site just yet.", "ಸೈಟ್‌ನಲ್ಲಿ ಆರ್ಡರ್ ತೆಗೆದುಕೊಳ್ಳಲು ಇನ್ನೂ ಆಗುತ್ತಿಲ್ಲ.")}{" "}
+              <Link href="/policies/contact" className={link}>{t("Contact us to order", "ಆರ್ಡರ್ ಮಾಡಲು ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ")}</Link>
             </p>
           )}
         </aside>

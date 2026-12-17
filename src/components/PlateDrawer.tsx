@@ -1,15 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
-import { bowlPicture, PLATE_HOLDS, ServingPlate } from "@/components/ServingPlate";
+import { Bowl, PLATE_HOLDS, ServingPlate } from "@/components/ServingPlate";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-import { Product } from "@/data/catalog";
 import { FREE_DELIVERY_FROM, MAX_QUANTITY, ResolvedLine } from "@/lib/pricing";
-import { productImage } from "@/lib/product-image";
 
 const ALWAYS_GOOD = ["rice-papad", "lime-pickle", "groundnut-chatnipudi", "chakkuli"];
 
@@ -65,15 +62,6 @@ export function PlateDrawer() {
         {plateItems.length > 0 && <Total />}
       </div>
     </dialog>
-  );
-}
-
-function Bowl({ product, className }: { product: Product; className: string }) {
-  const photo = productImage(product);
-  return (
-    <span className={`relative shrink-0 rounded-full overflow-hidden ${className}`}>
-      <Image src={photo ?? bowlPicture(product)} alt="" fill sizes="120px" className={photo ? "object-cover" : "scale-[1.42]"} />
-    </span>
   );
 }
 

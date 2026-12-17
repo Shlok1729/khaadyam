@@ -1,6 +1,7 @@
 import Image from "next/image";
 import React from "react";
 import { Product } from "@/data/catalog";
+import { productImage } from "@/lib/product-image";
 
 // Rendered pictures in public/thali: one for each family, and one for each product listed here.
 const OWN_PICTURE = new Set([
@@ -14,6 +15,16 @@ const OWN_PICTURE = new Set([
 
 /** A bowl of the product, or of its family for products added later. The bowl fills 69% of the picture; the rest is its shadow. */
 export const bowlPicture = (product: Pick<Product, "id" | "familyId">) => `/thali/${OWN_PICTURE.has(product.id) ? product.id : product.familyId}.webp`;
+
+/** One round bowl, or the product's photo once it has one. */
+export function Bowl({ product, className }: { product: Product; className: string }) {
+  const photo = productImage(product);
+  return (
+    <span className={`relative shrink-0 rounded-full overflow-hidden ${className}`}>
+      <Image src={photo ?? bowlPicture(product)} alt="" fill sizes="120px" className={photo ? "object-cover" : "scale-[1.42]"} />
+    </span>
+  );
+}
 
 /** Where bowl `index` of `count` sits around a plate, as a CSS position of its centre. */
 export function seat(index: number, count: number, radius: number): React.CSSProperties {

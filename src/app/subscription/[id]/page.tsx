@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { OrderSummary } from "@/components/OrderSummary";
+import { OrderSummary } from "@/components/OrderParts";
 import { ActionForm } from "@/components/ActionForm";
 import { PayButton } from "@/components/PayButton";
 import { getUser } from "@/lib/account";
@@ -45,7 +45,7 @@ export default async function SubscriptionPage({ params }: PageProps<"/subscript
       {sub.status === "created" && paymentsEnabled() && (
         <PayButton mode="subscription" id={sub.id} publicKey={publicKey()} razorpayId={sub.razorpay_subscription_id} label={`Set up ₹${sub.monthly_total} a month`} />
       )}
-      <OrderSummary items={sub.items} subtotal={sub.subtotal} discount={sub.discount} delivery={sub.delivery} total={sub.monthly_total} totalLabel="Every month" />
+      <OrderSummary items={sub.items} subtotal={sub.subtotal} discount={sub.discount} delivery={sub.delivery} total={sub.monthly_total} monthly />
       <section>
         <h2 className="font-serif-brand text-xl mb-2">Boxes ({boxes.length} of {sub.tenure})</h2>
         {boxes.length === 0 && <p className="text-sm text-[#5A5048]">Your first box appears here after the first payment.</p>}

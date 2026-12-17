@@ -1,15 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import { link, quiet, submit, useWords } from "@/app/account/ui";
 import { OrderAgain } from "@/components/OrderButtons";
-import { bowlPicture, PLATE_HOLDS, ServingPlate } from "@/components/ServingPlate";
-import { Carrying, House, Jars, line, Standing } from "@/components/WallArt";
+import { ItemsPlate, Journey, useItemName } from "@/components/OrderParts";
+import { Bowl, ServingPlate } from "@/components/ServingPlate";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import type { OrderItem } from "@/lib/orders";
-import { productImage } from "@/lib/product-image";
 import type { BoxView, OrderView } from "./page";
 
 /** The short names from `orderLabel`, as shown here. */
@@ -37,13 +35,6 @@ const BOX_STATUS: Record<string, [string, string]> = {
   expired: ["Not set up in time", "ಸಮಯಕ್ಕೆ ಸಿದ್ಧವಾಗಲಿಲ್ಲ"],
 };
 
-const STEPS: [string, string][] = [["Received", "ಬಂದಿದೆ"], ["Packed", "ಪ್ಯಾಕ್"], ["On its way", "ದಾರಿಯಲ್ಲಿ"], ["Delivered", "ತಲುಪಿದೆ"]];
-
-function useItemName() {
-  const { catalog, lang } = useKhaadyam();
-  return (item: OrderItem) => (lang === "kn" && catalog.getProduct(item.productId)?.kannadaTitle) || item.title;
-}
-
 /** What was ordered, as a row of overlapping bowls. Products no longer sold have no picture. */
 function Bowls({ items }: { items: OrderItem[] }) {
   const { catalog } = useKhaadyam();
@@ -51,38 +42,8 @@ function Bowls({ items }: { items: OrderItem[] }) {
   const shown = products.length > 4 ? 3 : 4;
   return (
     <div aria-hidden className="shrink-0 flex">
-      {products.slice(0, shown).map((product) => {
-        const photo = productImage(product);
-        return (
-          <span key={product.id} className="relative w-16 h-16 not-first:-ml-5 rounded-full overflow-hidden ring-3 ring-[#FAF9F5] bg-[#EFE5D6]">
-            <Image src={photo ?? bowlPicture(product)} alt="" fill sizes="100px" className={photo ? "object-cover" : "scale-[1.42]"} />
-          </span>
-        );
-      })}
+      {products.slice(0, shown).map((product) => <Bowl key={product.id} product={product} className="w-16 h-16 not-first:-ml-5 ring-3 ring-[#FAF9F5] bg-[#EFE5D6]" />)}
       {products.length > shown && <span className="relative w-16 h-16 -ml-5 rounded-full ring-3 ring-[#FAF9F5] bg-[#EFE5D6] text-[#5F252D] text-lg font-semibold flex items-center justify-center">+{products.length - shown}</span>}
-    </div>
-  );
-}
-
-/** The parcel is carried from the kitchen to the customer's house. */
-function Journey({ step }: { step: number }) {
-  const { t } = useWords();
-  const at = [75, 225, 375, 525];
-  return (
-    <div>
-      <svg viewBox="0 -132 600 148" aria-hidden className="w-full text-[#5F252D]" style={{ "--wall": "#EFE5D6" } as React.CSSProperties}>
-        <Jars x={22} count={1} />
-        <House x={535} />
-        {step === 0 ? <Standing x={88}><path d="M12-75L28-64 38-56M-12-75L4-60 34-50" {...line} /><path d="M28-54H50V-36H28Z" /></Standing> : <Carrying x={at[step]} />}
-        <path d="M75 8H525" {...line} strokeDasharray="0.1 9" opacity=".55" />
-        {step > 0 && <path d={`M75 8H${at[step]}`} {...line} strokeWidth={4} />}
-        {at.map((x, i) => <circle key={x} cx={x} cy="8" r="6.5" fill={i <= step ? "currentColor" : "#EFE5D6"} stroke="currentColor" strokeWidth="2.5" />)}
-      </svg>
-      <ol className="mt-1.5 grid grid-cols-4 text-center text-sm sm:text-base leading-tight">
-        {STEPS.map(([english, kannada], i) => (
-          <li key={english} aria-current={i === step ? "step" : undefined} className={i === step ? "font-semibold text-[#5F252D]" : "text-[#5A5048]"}>{t(english, kannada)}</li>
-        ))}
-      </ol>
     </div>
   );
 }
@@ -119,16 +80,9 @@ function OpenOrder({ order }: { order: OrderView }) {
           )}
         </div>
       </div>
-      {order.moving ? <Journey step={order.step} /> : <div className="max-lg:hidden justify-self-center"><Plate items={order.items} className="w-64" /></div>}
+      {order.moving ? <div className="text-[#5F252D]" style={{ "--wall": "#EFE5D6" } as React.CSSProperties}><Journey step={order.step} /></div> : <div className="max-lg:hidden justify-self-center"><ItemsPlate items={order.items} className="w-64" /></div>}
     </article>
   );
-}
-
-/** A brass plate with a bowl for each item. */
-function Plate({ items, className }: { items: OrderItem[]; className: string }) {
-  const { catalog, openProduct, lang } = useKhaadyam();
-  const products = items.flatMap((item) => catalog.getProduct(item.productId) ?? []).slice(0, PLATE_HOLDS);
-  return <ServingPlate products={products} label={(p) => (lang === "kn" ? p.kannadaTitle : p.title)} onOpen={openProduct} className={className} />;
 }
 
 function PastOrder({ order }: { order: OrderView }) {
@@ -157,7 +111,7 @@ function MonthlyBox({ box }: { box: BoxView }) {
   const { kn, t } = useWords();
   return (
     <article className="flex flex-col sm:flex-row sm:items-center gap-x-10 gap-y-5">
-      <Plate items={box.items} className="shrink-0 w-44 md:w-56 max-sm:mx-auto" />
+      <ItemsPlate items={box.items} className="shrink-0 w-44 md:w-56 max-sm:mx-auto" />
       <div>
         <h3 className={`text-2xl md:text-3xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`}>{box.name}</h3>
         <p className="mt-1 text-lg">{t(`₹${box.monthlyTotal} a month for ${box.tenure} months`, `ತಿಂಗಳಿಗೆ ₹${box.monthlyTotal}, ${box.tenure} ತಿಂಗಳು`)}</p>

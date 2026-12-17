@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/account";
+import { day } from "@/lib/dates";
 import { query } from "@/lib/db";
 import { Order, orderLabel, Subscription } from "@/lib/orders";
 import { OrdersView } from "./OrdersView";
@@ -8,10 +9,6 @@ export const metadata: Metadata = { title: "Your orders", robots: { index: false
 
 const PAGE_SIZE = 20;
 const WEEK = 7 * 24 * 60 * 60 * 1000;
-
-// Written here in both languages, because browsers and the server do not always shorten months the same way.
-const date = (value: Date, locale: string) => new Date(value).toLocaleDateString(locale, { timeZone: "Asia/Kolkata", dateStyle: "medium" });
-const dates = (value: Date) => ({ en: date(value, "en-IN"), kn: date(value, "kn-IN") });
 
 /** Something started but never paid for stops asking for attention after a week. */
 const recent = (value: Date) => Date.now() - new Date(value).getTime() < WEEK;
@@ -28,7 +25,7 @@ function orderView(order: Order) {
     channel: order.channel,
     paid,
     label: orderLabel(order),
-    placed: dates(order.created_at),
+    placed: day(order.created_at),
     tracking: order.tracking,
     trackingUrl: order.tracking_url,
     step: { new: 0, packed: 1, shipped: 2, delivered: 3, cancelled: 0 }[order.status],
@@ -46,7 +43,7 @@ function boxView(box: Subscription) {
     monthlyTotal: box.monthly_total,
     tenure: box.tenure,
     status: box.status,
-    started: dates(box.created_at),
+    started: day(box.created_at),
     open: !["cancelled", "completed", "expired"].includes(box.status) && (box.status !== "created" || recent(box.created_at)),
   };
 }

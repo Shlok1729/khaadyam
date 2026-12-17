@@ -27,6 +27,7 @@ export function OrderAgain({ items }: { items: { productId: string; title: strin
   );
 }
 
-export const PrintButton = () => (
-  <button type="button" className={`${quiet} print:hidden`} onClick={() => window.print()}>Print receipt</button>
-);
+export const PrintButton = () => {
+  const kn = useKhaadyam().lang === "kn";
+  return <button type="button" className={`${quiet} print:hidden`} onClick={() => window.print()}>{kn ? "ರಸೀದಿ ಮುದ್ರಿಸಿ" : "Print receipt"}</button>;
+};

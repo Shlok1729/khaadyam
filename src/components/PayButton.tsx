@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
+import { submit, useWords } from "@/app/account/ui";
 import { openRazorpay } from "@/lib/openRazorpay";
 
-export function PayButton({ label, ...payment }: { label: string; mode: "order" | "subscription"; id: string; publicKey: string; razorpayId: string }) {
+export function PayButton({ label, className = submit, ...payment }: { label: string; className?: string; mode: "order" | "subscription"; id: string; publicKey: string; razorpayId: string }) {
   const router = useRouter();
+  const { translate } = useWords();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -19,16 +21,16 @@ export function PayButton({ label, ...payment }: { label: string; mode: "order" 
           try {
             if (await openRazorpay({ mode: payment.mode, id: payment.id, key: payment.publicKey, razorpayId: payment.razorpayId })) router.refresh();
           } catch (problem) {
-            setError(problem instanceof Error ? problem.message : "Please try again.");
+            setError(problem instanceof Error ? problem.message : "Something went wrong. Please try again.");
           } finally {
             setBusy(false);
           }
         }}
-        className="bg-[#5F252D] hover:bg-[#461920] disabled:opacity-60 text-[#F4EFE6] px-8 py-3.5 rounded-full text-sm font-semibold cursor-pointer"
+        className={`${className} px-8`}
       >
         {label}
       </button>
-      {error && <p role="alert" className="text-sm text-[#B45431]">{error}</p>}
+      {error && <p role="alert" className="px-4 py-3 rounded-xl bg-[#F6E1DA] text-base text-[#7A1F14]">{translate(error)}</p>}
     </div>
   );
 }
