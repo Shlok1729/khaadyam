@@ -1,166 +1,178 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
-import { FamilyPicker, ProductShelf } from "@/components/ProductShelf";
+import { CalendarDays, Search, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ProductCard } from "@/components/ProductCard";
+import { PictureNote } from "@/components/ProductPhoto";
+import { onScroll } from "@/components/ScrollEffects";
 import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
+import { FOOD_FAMILIES, FoodFamily, Product } from "@/data/catalog";
 
+const matches = (product: Product, query: string) =>
+  [product.title, product.kannadaTitle, product.tagline, product.ingredients, ...FOOD_FAMILIES.filter((f) => f.id === product.familyId).flatMap((f) => [f.name, f.kannadaName])]
+    .some((text) => text?.toLowerCase().includes(query));
+
+/** Every product in one grid. A maroon tile starts each family, so families run on without empty places between them. */
 export function PantryBrowser() {
-  const { customList, subscriptionTenure, monthlyAmount, catalog, lang } = useKhaadyam();
-  const [selectedFamilyId, setSelectedFamilyId] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const { customList, monthlyAmount, catalog, lang } = useKhaadyam();
+  const kn = lang === "kn";
+  const serif = kn ? "font-kannada" : "font-serif-brand";
+  const [search, setSearch] = useState("");
+  const [current, setCurrent] = useState(""); // the family now being read, or "" at the top of the page
   const [toast, showToast] = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const chips = useRef<HTMLDivElement>(null);
 
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return catalog.products.filter((prod) => {
-      const matchesFamily = selectedFamilyId === "all" || prod.familyId === selectedFamilyId;
-      if (!matchesFamily) return false;
-      if (!q) return true;
-      return (
-        prod.title.toLowerCase().includes(q) ||
-        prod.kannadaTitle.toLowerCase().includes(q) ||
-        prod.tagline.toLowerCase().includes(q) ||
-        Boolean(prod.ingredients?.toLowerCase().includes(q))
-      );
-    });
-  }, [catalog, selectedFamilyId, searchQuery]);
+  const query = search.trim().toLowerCase();
+  const found = query ? catalog.products.filter((product) => matches(product, query)) : catalog.products;
+  const monthlyItems = customList.reduce((sum, item) => sum + item.quantity, 0);
 
-  const totalMonthlyItems = customList.reduce((sum, item) => sum + item.quantity, 0);
+  useEffect(
+    () =>
+      onScroll(() => {
+        const passed = FOOD_FAMILIES.filter((family) => (document.getElementById(family.id)?.getBoundingClientRect().top ?? Infinity) < 260);
+        setCurrent(passed.at(-1)?.id ?? "");
+      }),
+    []
+  );
+
+  // Keep the current family's name in view on narrow screens.
+  useEffect(() => {
+    const row = chips.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (row && chip) row.scrollTo({ left: chip.offsetLeft - row.clientWidth / 2 + chip.clientWidth / 2, behavior: "smooth" });
+  }, [current]);
+
+  const goTo = (familyId: string) => {
+    setSearch("");
+    // After a cleared search has put the families back
+    requestAnimationFrame(() => document.getElementById(familyId)?.scrollIntoView({ behavior: "smooth" }));
+  };
+
+  const searchAgain = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    input.current?.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="flex-1 flex flex-col bg-[#FAF9F5] pb-24">
+    <div className="flex-1 flex flex-col bg-[#FAF9F5]">
       {toast}
 
-      {/* Top Breadcrumb & Monthly List Status */}
-      <div className="w-full bg-[#F4EFE6] border-b border-[#D9CFBF] py-5 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 text-xs text-[#6B6157]">
-            <Link
-              href="/#subscribe"
-              className="flex items-center gap-1.5 hover:text-[#5F252D] transition-smooth font-medium"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{lang === "kn" ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ ಹಿಂತಿರುಗಿ" : "Back to Monthly Box"}</span>
-            </Link>
-            <span>/</span>
-            <span className="font-semibold text-[#5F252D]">
-              {lang === "kn" ? "ಪೂರ್ಣ ಅಡುಗೆಮನೆ ಪಟ್ಟಿ" : "Full Pantry"}
-            </span>
-          </div>
-
-          <Link
-            href="/#subscribe"
-            className="inline-flex items-center gap-2 text-xs text-[#5F252D] font-semibold bg-[#FAF9F5] hover:bg-white px-4 py-2 rounded-full border border-[#D9CFBF] transition-smooth self-start sm:self-auto"
-          >
-            <span>
-              {lang === "kn"
-                ? `ನಿಮ್ಮ ತಿಂಗಳ ಪಟ್ಟಿ: ${totalMonthlyItems} ಪದಾರ್ಥಗಳು (₹${monthlyAmount}/ತಿಂಗಳು)`
-                : `Monthly List: ${totalMonthlyItems} items (₹${monthlyAmount}/mo)`}
-            </span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      </div>
-
-      {/* Main Pantry Content */}
-      <section className="w-full py-12 md:py-16 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col gap-8">
-          {/* Header & Search */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#D9CFBF]/70">
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase tracking-widest text-[#5F252D]">
-                {lang === "kn" ? "೮ ಆಹಾರ ವಿಭಾಗಗಳು · ದಾವಣಗೆರೆ ಅಡುಗೆಮನೆ" : "The 8 Food Families · Davangere Kitchen"}
-              </span>
-              <h1 className="font-serif-brand text-3xl md:text-5xl text-[#1D1A17] font-normal">
-                {lang === "kn" ? "ಪೂರ್ಣ ಅಡುಗೆಮನೆ ನೋಡಿ." : "Browse the full pantry."}
-              </h1>
-              <p className="text-sm md:text-base text-[#5A5048] max-w-2xl">
-                {lang === "kn"
-                  ? "ನಿಮ್ಮ ತಿಂಗಳ ಚಂದಾದಾರಿಕೆ ಪಟ್ಟಿಗೆ ಬೇಕಾದ ಪದಾರ್ಥಗಳನ್ನು ಸೇರಿಸಿ ಅಥವಾ ಒಂದೇ ಬಾರಿಗೆ ತಟ್ಟೆಗೆ ಹಾಕಿ."
-                  : "Every chutney, pudi, papad, pickle and snack we make. Order once, or add packs to your monthly list."}
+      <section className="wall overflow-x-clip text-[#FFF6E4]" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.15 } as React.CSSProperties}>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-7 md:pb-9 flex flex-col gap-7 md:gap-9">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="flex flex-col gap-2 md:gap-3">
+              <h1 className={`text-5xl md:text-7xl ${serif}`}>{kn ? "ಪೂರ್ಣ ಅಡುಗೆಮನೆ" : "The full pantry"}</h1>
+              <p className="text-base md:text-lg max-w-xl leading-relaxed">
+                {kn
+                  ? `ನಾವು ಮಾಡುವ ಎಲ್ಲಾ ${catalog.products.length} ಪದಾರ್ಥಗಳು. ಒಮ್ಮೆ ತರಿಸಿ, ಅಥವಾ ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ ಸೇರಿಸಿ.`
+                  : `All ${catalog.products.length} things we make. Order once, or add them to your monthly box.`}
               </p>
             </div>
+            <div className="flex flex-col gap-2 w-full lg:w-96">
+              <div role="search" className="relative">
+                <Search aria-hidden className="w-5 h-5 text-[#5F252D] absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={input} type="text" inputMode="search" enterKeyHint="search" value={search} onChange={(event) => setSearch(event.target.value)}
+                  aria-label={kn ? "ಪದಾರ್ಥ ಹುಡುಕಿ" : "Search the pantry"}
+                  placeholder={kn ? "ಪದಾರ್ಥ ಹುಡುಕಿ" : "Search, for example garlic"}
+                  className="w-full h-14 pl-13 pr-13 rounded-full bg-[#FBF8F2] text-base text-[#1D1A17] placeholder:text-[#6B6157] focus:outline-3 outline-[#FFCF70]"
+                />
+                {search && (
+                  <button type="button" onClick={() => { setSearch(""); input.current?.focus(); }} aria-label={kn ? "ಅಳಿಸಿ" : "Clear search"} className="absolute right-1.5 top-1.5 w-11 h-11 flex items-center justify-center text-[#5F252D] cursor-pointer">
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              <Link href="/#subscribe" className="self-start min-h-11 px-2 inline-flex items-center gap-2 text-base font-medium text-[#FFCF70] underline underline-offset-4 decoration-[#FFCF70]/40 hover:decoration-[#FFCF70]">
+                <CalendarDays aria-hidden className="w-4.5 h-4.5" />
+                {kn ? `ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ: ${monthlyItems} ಪದಾರ್ಥ, ₹${monthlyAmount}` : `Monthly box: ${monthlyItems} ${monthlyItems === 1 ? "item" : "items"}, ₹${monthlyAmount}`}
+              </Link>
+            </div>
+          </div>
 
-            {/* Search Input */}
-            <div className="relative w-full lg:w-80">
-              <Search className="w-4 h-4 text-[#7C6F64] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={lang === "kn" ? "ಪದಾರ್ಥ ಹುಡುಕಿ..." : "Search pudis, pickles, snacks..."}
-                className="w-full pl-10 pr-9 py-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-full text-xs md:text-sm text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7C6F64] hover:text-[#1D1A17] cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
+          <ul className="grid grid-cols-4 md:grid-cols-8 gap-x-2 gap-y-4 md:gap-x-4">
+            {FOOD_FAMILIES.map((family, i) => (
+              <li key={family.id}>
+                <button type="button" onClick={() => goTo(family.id)} className="group w-full flex flex-col items-center gap-1.5 md:gap-3 cursor-pointer">
+                  <span className="serve relative w-full max-w-32 aspect-square" style={{ animationDelay: `${i * 60}ms` }}>
+                    <span className="absolute -inset-[19%]">
+                      <Image src={`/thali/${family.id}.webp`} alt="" fill priority sizes="(min-width: 768px) 180px, 30vw" className="transition-transform duration-500 group-hover:scale-108" />
+                    </span>
+                  </span>
+                  <span className="text-sm md:text-base font-medium leading-tight text-center group-hover:text-[#FFCF70]">{kn ? family.kannadaName : family.name}</span>
                 </button>
-              )}
-            </div>
-          </div>
-
-          {/* 8 Food Family Filter Chips */}
-          <FamilyPicker offerAll value={selectedFamilyId} onChange={setSelectedFamilyId} />
-
-          {/* Empty Search State or Product Grid */}
-          {filteredProducts.length === 0 ? (
-            <div className="bg-[#F4EFE6] border border-[#D9CFBF] rounded-3xl p-12 text-center flex flex-col items-center gap-3">
-              <p className="font-serif-brand text-2xl text-[#1D1A17]">
-                {lang === "kn" ? "ಯಾವುದೇ ಪದಾರ್ಥಗಳು ಸಿಗಲಿಲ್ಲ" : "No pantry items matched your search"}
-              </p>
-              <p className="text-xs md:text-sm text-[#5A5048]">
-                {lang === "kn"
-                  ? "ಬೇರೆ ಪದದಿಂದ ಹುಡುಕಿ ಅಥವಾ ಎಲ್ಲಾ ವಿಭಾಗಗಳನ್ನು ವೀಕ್ಷಿಸಿ."
-                  : "Try clearing your search or switching back to all 8 food families."}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSelectedFamilyId("all");
-                }}
-                className="mt-2 bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] px-5 py-2.5 rounded-full text-xs font-semibold transition-smooth cursor-pointer"
-              >
-                {lang === "kn" ? "ಎಲ್ಲಾ ಪದಾರ್ಥಗಳನ್ನು ತೋರಿಸಿ" : "Show all pantry items"}
-              </button>
-            </div>
-          ) : (
-            <ProductShelf products={filteredProducts} onAdded={showToast} />
-          )}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* Bottom Sticky Monthly Box Summary Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#F4EFE6]/95 backdrop-blur-md border-t border-[#D9CFBF] px-4 md:px-8 py-3.5 shadow-lg">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-xs sm:text-sm text-[#1D1A17]">
-            <span className="px-2.5 py-1 rounded-full bg-[#5F252D]/10 text-[#5F252D] font-bold">
-              {totalMonthlyItems} {lang === "kn" ? "ಪದಾರ್ಥಗಳು" : "items"}
-            </span>
-            <span className="font-medium text-[#5A5048]">
-              {lang === "kn"
-                ? `${subscriptionTenure} ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ: ₹${monthlyAmount}/ತಿಂಗಳು`
-                : `${subscriptionTenure}-month box total: `}
-              {lang === "en" && <strong className="text-[#5F252D]">₹{monthlyAmount}/month</strong>}
-            </span>
+      {/* Comes down from the menu once the bowls are out of sight */}
+      <div inert={!current} className={`fixed top-20 inset-x-0 z-30 bg-[#EFE5D6] border-b border-[#D9CFBF] transition-transform duration-300 motion-reduce:transition-none ${current ? "" : "-translate-y-full"}`}>
+        <div className="max-w-7xl mx-auto md:px-8 flex items-center">
+          <button type="button" onClick={searchAgain} aria-label={kn ? "ಹುಡುಕಿ" : "Search"} className="w-13 h-13 shrink-0 flex items-center justify-center text-[#5F252D] cursor-pointer">
+            <Search className="w-5 h-5" />
+          </button>
+          <div ref={chips} className="relative flex-1 flex lg:justify-between overflow-x-auto scrollbar-none">
+            {FOOD_FAMILIES.map((family) => (
+              <button
+                key={family.id} type="button" aria-current={current === family.id} onClick={() => goTo(family.id)}
+                className={`shrink-0 h-13 px-3.5 text-base whitespace-nowrap cursor-pointer border-b-3 ${current === family.id ? "border-[#5F252D] text-[#5F252D] font-semibold" : "border-transparent text-[#3D352E] hover:text-[#5F252D]"}`}
+              >
+                {kn ? family.kannadaName : family.name}
+              </button>
+            ))}
           </div>
-
-          <Link
-            href="/#subscribe"
-            className="w-full sm:w-auto bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-smooth shadow-sm flex items-center justify-center gap-2"
-          >
-            <span>{lang === "kn" ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ" : "Finish setting up monthly box"}</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
         </div>
+      </div>
+
+      <section className="w-full max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 flex flex-col gap-8">
+        {query && (
+          <p role="status" className={`text-2xl md:text-3xl ${serif}`}>
+            {found.length
+              ? kn ? `“${search.trim()}”: ${found.length} ಪದಾರ್ಥ` : `${found.length} found for “${search.trim()}”`
+              : kn ? `“${search.trim()}” ಸಿಗಲಿಲ್ಲ` : `Nothing found for “${search.trim()}”`}
+          </p>
+        )}
+        {!found.length && (
+          <button type="button" onClick={() => setSearch("")} className="self-start h-13 px-7 rounded-full bg-[#5F252D] hover:bg-[#461920] text-[#FFF6E4] text-base font-semibold transition-smooth cursor-pointer">
+            {kn ? "ಎಲ್ಲಾ ಪದಾರ್ಥಗಳನ್ನು ತೋರಿಸಿ" : "Show the whole pantry"}
+          </button>
+        )}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-8 md:gap-x-5 md:gap-y-10">
+          {query
+            ? found.map((product) => <ProductCard key={product.id} prod={product} onAdded={showToast} />)
+            : FOOD_FAMILIES.map((family) => {
+                const products = found.filter((product) => product.familyId === family.id);
+                return products.length > 0 && (
+                  <React.Fragment key={family.id}>
+                    <FamilyTile family={family} />
+                    {products.map((product) => <ProductCard key={product.id} prod={product} onAdded={showToast} />)}
+                  </React.Fragment>
+                );
+              })}
+        </div>
+        <PictureNote products={found} />
+      </section>
+    </div>
+  );
+}
+
+/** Starts a family in the grid, with its bowl running off the lower edge. */
+function FamilyTile({ family }: { family: FoodFamily }) {
+  const kn = useKhaadyam().lang === "kn";
+  return (
+    <div id={family.id} className="wall scroll-mt-40 rounded-2xl overflow-hidden text-[#FFF6E4] min-h-72" style={{ "--wall": "#742C35", "--grain": 0.26, "--shade": 0.18 } as React.CSSProperties}>
+      <div className="relative z-10 p-4 md:p-5 flex flex-col gap-1.5 md:gap-2">
+        <h2 className={`text-[1.65rem] md:text-3xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`}>{kn ? family.kannadaName : family.name}</h2>
+        <p className="text-sm md:text-base leading-snug">{kn ? family.kannadaDescription : family.description}</p>
+      </div>
+      <div className="absolute z-10 w-[135%] aspect-square left-[-2%] top-[58%]">
+        <Image src={`/thali/${family.id}.webp`} alt="" fill sizes="(min-width: 1024px) 340px, 70vw" />
       </div>
     </div>
   );

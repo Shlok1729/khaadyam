@@ -9,9 +9,7 @@ import { useKhaadyam } from "@/context/KhaadyamContext";
 import { ShoppingBag, Menu, User, X, ArrowRight } from "lucide-react";
 
 const LINKS = [
-  ["/#shop", "Shop", "ಅಂಗಡಿ"],
-  ["/#subscribe", "Subscribe", "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ"],
-  ["/#gift", "Gift a Basket", "ಬಡಿಸಿ ಕಳಿಸಿ"],
+  ["/pantry", "Shop", "ಅಂಗಡಿ"],
   ["/our-story", "Our Story", "ನಮ್ಮ ಕತೆ"],
   ["/memory-wall", "Memory Wall", "ನೆನಪಿನ ಗೋಡೆ"],
 ] as const;

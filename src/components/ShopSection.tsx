@@ -50,7 +50,7 @@ export function ShopSection() {
           <div className="flex flex-col gap-10">
             <FamilyPicker value={familyId} onChange={setFamilyId} />
             {/* One family at a time keeps the home page short. The pantry page has everything. */}
-            <ProductShelf key={familyId} swipe products={catalog.products.filter((p) => p.familyId === familyId)} onAdded={showToast} />
+            <ProductShelf key={familyId} familyId={familyId} onAdded={showToast} />
             <Link
               href="/pantry"
               className="group self-stretch sm:self-center h-14 px-8 rounded-full border-2 border-[#5F252D] text-[#5F252D] hover:bg-[#5F252D] hover:text-[#F4EFE6] text-base font-semibold transition-smooth flex items-center justify-center gap-2"
