@@ -141,6 +141,16 @@ section[id] {
   background: radial-gradient(120% 90% at 30% 20%, rgb(255 190 120 / 0.2), transparent 60%),
     radial-gradient(100% 100% at 85% 100%, rgb(40 5 0 / 0.35), transparent 65%), var(--wall);
 }
+.wall-night {
+  background: radial-gradient(60% 75% at 76% 42%, rgb(255 140 60 / 0.3), transparent 70%),
+    linear-gradient(90deg, rgb(28 6 0 / 0.5), transparent 62%), var(--wall);
+}
+@media (max-width: 63.99rem) {
+  .wall-night {
+    background: radial-gradient(90% 30% at 50% 68%, rgb(255 140 60 / 0.28), transparent 75%),
+      linear-gradient(rgb(28 6 0 / 0.5), transparent 60%), var(--wall);
+  }
+}
 .wall::after {
   content: "";
   position: absolute;

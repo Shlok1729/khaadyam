@@ -42,29 +42,29 @@ export function HeroSection() {
 
   return (
     <>
-      <section className="wall relative overflow-hidden text-[#F8EBD2] lg:min-h-[calc(100svh-7.25rem)] flex flex-col" style={{ "--wall": "#8A3A22" } as React.CSSProperties}>
-        <Sun className="wall-turn absolute w-[34rem] lg:w-[46rem] -left-56 -top-64 lg:-left-72 lg:-top-80 opacity-[0.13]" />
+      <section className="wall wall-night relative overflow-hidden text-[#FFF6E4] lg:min-h-[calc(100svh-7.25rem)] flex flex-col" style={{ "--wall": "#64230F" } as React.CSSProperties}>
+        <Sun className="wall-turn absolute w-[34rem] lg:w-[46rem] -left-56 -top-64 lg:-left-72 lg:-top-80 opacity-[0.06]" />
 
         <div className="relative flex-1 w-full max-w-7xl mx-auto px-4 md:px-8 pt-10 lg:pt-6 grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-12 items-center">
           <div className="relative z-10 flex flex-col gap-5">
-            <p className={`text-lg md:text-xl text-[#F3C877] ${kn ? "font-serif-brand" : "font-kannada"}`}>
+            <p className={`text-lg md:text-xl font-medium text-[#FFCF70] ${kn ? "font-serif-brand" : "font-kannada"}`}>
               {kn ? "Come in. Sit down. Eat." : "ಬನ್ನಿ. ಕೂತ್ಕೊಳ್ಳಿ. ಊಟ ಮಾಡಿ."}
             </p>
-            <h1 className={`font-normal text-balance ${kn ? "font-kannada leading-[1.25] text-[clamp(2.1rem,min(4.4vw,6.2svh),4.2rem)]" : "font-serif-brand leading-[1.04] tracking-tight text-[clamp(2.7rem,min(5.6vw,8.2svh),5.6rem)]"}`}>
+            <h1 className={`text-balance [-webkit-text-stroke:0.018em_currentColor] [text-shadow:0_2px_18px_rgb(30_6_0/0.55)] ${kn ? "font-kannada leading-[1.25] text-[clamp(2.1rem,min(4.4vw,6.2svh),4.2rem)]" : "font-serif-brand leading-[1.04] tracking-tight text-[clamp(2.7rem,min(5.6vw,8.2svh),5.6rem)]"}`}>
               <span className="block hero-line">{kn ? "ಪ್ರತಿಯೊಂದು ಮನೆಯಲ್ಲೂ ಒಬ್ಬ ಅಮ್ಮ ಇರುತ್ತಾಳೆ." : "Every home has an Amma."}</span>
-              <span className="block hero-line [animation-delay:150ms] text-[#F3C877] mt-2">{kn ? "ಖಾದ್ಯಂ ಆಕೆಯು ಉಳಿಸಿಕೊಂಡ ರುಚಿ." : "Khaadyam is the taste she kept."}</span>
+              <span className="block hero-line [animation-delay:150ms] text-[#FFCF70] mt-2">{kn ? "ಖಾದ್ಯಂ ಆಕೆಯು ಉಳಿಸಿಕೊಂಡ ರುಚಿ." : "Khaadyam is the taste she kept."}</span>
             </h1>
-            <p className={`text-base md:text-lg leading-relaxed max-w-xl text-[#F8EBD2]/90 ${kn ? "font-kannada" : ""}`}>
+            <p className={`text-base md:text-lg leading-relaxed max-w-xl font-medium text-[#FFF6E4] ${kn ? "font-kannada" : ""}`}>
               {kn
                 ? "ದಾವಣಗೆರೆಯ ಅಡುಗೆಮನೆಯಲ್ಲಿ ತಲೆಮಾರುಗಳಿಂದ ಉಳಿದುಬಂದ ಅಸಲಿ ರುಚಿ. ಕೈಯಲ್ಲೇ ಕುಟ್ಟಿದ ಚಟ್ನಿ ಪುಡಿಗಳು, ಮಣ್ಣಿನ ಭರಣಿಯಲ್ಲಿ ಮಾಗಿಸಿದ ಉಪ್ಪಿನಕಾಯಿ ಮತ್ತು ಹಬ್ಬದ ಊಟದ ಸವಿ ನಿಮ್ಮ ಮನೆಗೆ."
                 : "Recipes passed from hand to hand in Davangere. Freshly ground powders, bharani-matured pickles, and whole curated plates sent fresh to your doorstep every month."}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
-              <button type="button" onClick={() => open("meal")} className="group bg-[#F8EBD2] hover:bg-white text-[#6B2414] px-7 py-4 rounded-full text-base font-semibold transition-smooth cursor-pointer flex items-center justify-center gap-2">
+              <button type="button" onClick={() => open("meal")} className="group bg-[#FFCF70] hover:bg-[#FFDD95] text-[#6B2414] px-7 py-4 rounded-full text-base font-semibold transition-smooth cursor-pointer flex items-center justify-center gap-2">
                 {kn ? "ಇಡೀ ತಟ್ಟೆ ಬಡಿಸಿ" : "Serve me a whole meal"}
                 <ArrowDown className="w-4 h-4 transition-transform group-hover:translate-y-1" />
               </button>
-              <button type="button" onClick={() => open("category")} className="border-2 border-[#F8EBD2]/70 hover:bg-[#F8EBD2]/15 px-7 py-4 rounded-full text-base font-semibold transition-smooth cursor-pointer">
+              <button type="button" onClick={() => open("category")} className="border-2 border-[#FFF6E4] hover:bg-[#F8EBD2]/15 px-7 py-4 rounded-full text-base font-semibold transition-smooth cursor-pointer">
                 {kn ? "೮ ಆಹಾರ ವಿಭಾಗಗಳನ್ನು ನೋಡಿ" : "See the 8 food families"}
               </button>
             </div>

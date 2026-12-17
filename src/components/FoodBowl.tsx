@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { FOOD_FAMILIES, Product } from "@/data/catalog";
+import { Product } from "@/data/catalog";
 
 // Drawn food, shown until a product has its own photo.
 type Kind = "chutney" | "powder" | "grain" | "malt" | "papad" | "puffs" | "pickle" | "spiral" | "rounds" | "rings" | "sticks";
@@ -217,16 +217,6 @@ export function FoodBowl({ art: [kind, colour], className = "" }: { art: Art; cl
   );
 }
 
-/** Cooked rice, heaped in the middle of the plate. */
-export const Rice = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 100 100" aria-hidden className={className}>
-    <circle cx="50" cy="50" r="46" fill="#E9DAB8" />
-    {scatter(190, 46).map((p, i) => (
-      <ellipse key={i} cx={n(p.x)} cy={n(p.y)} rx="4.4" ry="1.5" fill={["#FFFDF6", "#FBF3E0", "#F3E7CB"][i % 3]} stroke="#CDB98C" strokeWidth=".35" transform={`rotate(${n(p.turn * 2)} ${n(p.x)} ${n(p.y)})`} />
-    ))}
-  </svg>
-);
-
 /** A brass plate. Children are placed on top of it. */
 export function Plate({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
@@ -258,5 +248,3 @@ export function MealPlateArt({ products, className }: { products: Pick<Product, 
     </Plate>
   );
 }
-
-export const FAMILY_BOWLS = FOOD_FAMILIES.map((family) => ({ family, art: FAMILY_ART[family.id] }));
