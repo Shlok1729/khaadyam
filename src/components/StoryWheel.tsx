@@ -163,34 +163,31 @@ export function StoryWheel() {
 
   return (
     <section ref={section} data-tone="dark" aria-label={kn ? "ಮಣ್ಣಿನಿಂದ ತಟ್ಟೆಯವರೆಗೆ" : "From soil to plate"} className="relative h-[340svh]">
-      {/* .wall sets its own position, so the part that sticks is around it */}
-      <div className="sticky top-0">
-        <div className="wall h-svh min-h-[34rem] overflow-hidden text-[#FFF6E4]" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.15 } as React.CSSProperties}>
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="pt-24 md:pt-28 px-4 flex justify-center">
-              <div className="flex">
-                {STEPS.map((s, i) => (
-                  <button key={s.name} type="button" aria-current={i === step ? "step" : undefined} onClick={() => goTo(i)}
-                    className={`h-11 px-3.5 md:px-6 text-base md:text-lg cursor-pointer border-b-2 transition-colors ${i === step ? "border-[#FFCF70] text-[#FFCF70] font-semibold" : "border-[#FFF6E4]/30 hover:border-[#FFF6E4]"}`}>
-                    {kn ? s.nameKn : s.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <ol className="relative flex-1 grid place-items-center px-5">
+      <div className="wall sticky top-0 h-svh min-h-[34rem] overflow-hidden text-[#FFF6E4]" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.15 } as React.CSSProperties}>
+        <div className="relative z-10 h-full flex flex-col">
+          <div className="pt-24 md:pt-28 px-4 flex justify-center">
+            <div className="flex">
               {STEPS.map((s, i) => (
-                <li key={s.name} className={`[grid-area:1/1] max-w-2xl text-center transition duration-500 motion-reduce:transition-none ${i === step ? "" : `opacity-0 pointer-events-none ${i < step ? "-translate-y-6" : "translate-y-6"}`}`}>
-                  <h2 className={`text-4xl md:text-6xl text-balance ${serif}`}>{kn ? s.titleKn : s.title}</h2>
-                  <p className="mt-3 md:mt-4 text-base md:text-xl leading-relaxed text-pretty">{kn ? s.textKn : s.text}</p>
-                </li>
+                <button key={s.name} type="button" aria-current={i === step ? "step" : undefined} onClick={() => goTo(i)}
+                  className={`h-11 px-3.5 md:px-6 text-base md:text-lg cursor-pointer border-b-2 transition-colors ${i === step ? "border-[#FFCF70] text-[#FFCF70] font-semibold" : "border-[#FFF6E4]/30 hover:border-[#FFF6E4]"}`}>
+                  {kn ? s.nameKn : s.name}
+                </button>
               ))}
-            </ol>
-
-            <svg viewBox={`-320 ${-R - 152} 640 236`} aria-hidden className="shrink-0 self-center h-[clamp(12rem,min(44svh,57vw),30rem)] overflow-visible">
-              <g ref={wheel}><Wheel /></g>
-            </svg>
+            </div>
           </div>
+
+          <ol className="relative flex-1 grid place-items-center px-5">
+            {STEPS.map((s, i) => (
+              <li key={s.name} className={`[grid-area:1/1] max-w-2xl text-center transition duration-500 motion-reduce:transition-none ${i === step ? "" : `opacity-0 pointer-events-none ${i < step ? "-translate-y-6" : "translate-y-6"}`}`}>
+                <h2 className={`text-4xl md:text-6xl text-balance ${serif}`}>{kn ? s.titleKn : s.title}</h2>
+                <p className="mt-3 md:mt-4 text-base md:text-xl leading-relaxed text-pretty">{kn ? s.textKn : s.text}</p>
+              </li>
+            ))}
+          </ol>
+
+          <svg viewBox={`-320 ${-R - 152} 640 236`} aria-hidden className="shrink-0 self-center h-[clamp(12rem,min(44svh,57vw),30rem)] overflow-visible">
+            <g ref={wheel}><Wheel /></g>
+          </svg>
         </div>
       </div>
     </section>

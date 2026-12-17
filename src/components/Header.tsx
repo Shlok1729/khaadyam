@@ -94,12 +94,12 @@ export function Header() {
             </Link>
 
             {/* The Plate (Cart) Button */}
-            <button type="button" onClick={() => setIsPlateOpen(true)} aria-label="Open your plate"
+            <button type="button" onClick={() => setIsPlateOpen(true)} aria-label={`${kn ? "ನಿಮ್ಮ ತಟ್ಟೆ ತೆರೆಯಿರಿ" : "Open your plate"}${plateItemCount ? ` (${plateItemCount})` : ""}`}
               className="relative flex items-center gap-2 bg-(--nav-accent) text-(--nav-on) hover:brightness-90 px-3 sm:px-4 py-2.5 rounded-full text-sm font-medium cursor-pointer">
               <ShoppingBag className="w-4 h-4" />
               <span className="hidden sm:inline">{kn ? "ತಟ್ಟೆ" : "Plate"}</span>
               {plateItemCount > 0 && (
-                <span className="ml-0.5 bg-(--nav-on) text-(--nav-accent) font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center animate-pulse">{plateItemCount}</span>
+                <span className="ml-0.5 bg-(--nav-on) text-(--nav-accent) font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center">{plateItemCount}</span>
               )}
             </button>
 

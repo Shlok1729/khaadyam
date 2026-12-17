@@ -21,6 +21,9 @@ export function seat(index: number, count: number, radius: number): React.CSSPro
   return { left: `${(50 + radius * Math.cos(angle)).toFixed(1)}%`, top: `${(50 + radius * Math.sin(angle)).toFixed(1)}%` };
 }
 
+/** Six bowls around the edge and one in the middle. */
+export const PLATE_HOLDS = 7;
+
 /** A brass plate with a bowl for each product. Each bowl opens that product. */
 export function ServingPlate({ products, label, onOpen, className = "" }: { products: Product[]; label: (product: Product) => string; onOpen: (product: Product, from: Element) => void; className?: string }) {
   const count = products.length;
@@ -34,8 +37,8 @@ export function ServingPlate({ products, label, onOpen, className = "" }: { prod
           type="button"
           onClick={(event) => onOpen(product, event.currentTarget)}
           aria-label={label(product)}
-          className="absolute rounded-full cursor-pointer group"
-          style={{ ...(count === 1 ? { left: "50%", top: "50%" } : seat(index, count, count > 4 ? 30 : count === 4 ? 25 : 22.5)), width: `${size * 0.69}%`, height: `${size * 0.69}%`, translate: "-50% -50%" }}
+          className="absolute rounded-full cursor-pointer group transition-[left,top,width,height] duration-500 motion-reduce:transition-none"
+          style={{ ...(count === 1 || index === 6 ? { left: "50%", top: "50%" } : seat(index, Math.min(count, 6), count > 4 ? 30 : count === 4 ? 25 : 22.5)), width: `${size * 0.69}%`, height: `${size * 0.69}%`, translate: "-50% -50%" }}
         >
           {/* Only the round button takes taps: this picture is wider, and its shadow lies over the next bowl. */}
           <span className="serve absolute -inset-[22.5%] pointer-events-none" style={{ animationDelay: `${index * 110}ms` }}>

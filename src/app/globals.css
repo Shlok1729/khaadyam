@@ -128,9 +128,14 @@ section[id] {
   scroll-margin-top: 2.5rem;
 }
 
+/* In a layer, so that a class such as sticky or absolute can replace it. */
+@layer base {
+  .wall {
+    position: relative;
+  }
+}
 /* A painted earth wall. Set --wall for the colour; the grain lies over the paint, so lift words above it. */
 .wall {
-  position: relative;
   background: radial-gradient(120% 90% at 30% 20%, rgb(255 190 120 / 0.2), transparent 60%),
     radial-gradient(100% 100% at 85% 100%, rgb(40 5 0 / var(--shade, 0.35)), transparent 65%), var(--wall);
 }
@@ -257,15 +262,18 @@ section[id] {
   }
 }
 
-/* The quick view. The tapped bowl flies from its card into it, and back when it closes (src/lib/bowl-flight.ts). */
-html:has(.quick-view[open]) {
+/* No scrolling behind an open dialog. */
+html:has(dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
+
+/* The quick view. The tapped bowl flies from its card into it, and back when it closes (src/lib/bowl-flight.ts). */
 .quick-view {
   view-transition-name: quick-view;
 }
-.quick-view::backdrop {
+.quick-view::backdrop,
+.plate-drawer::backdrop {
   background: rgb(38 12 16 / 0.62);
 }
 .quick-view-bowl img {
@@ -292,5 +300,33 @@ html:has(.quick-view[open]) {
   }
   45% {
     opacity: 1;
+  }
+}
+
+/* The plate slides in from the side, and out again where the browser can animate a closing dialog. */
+.plate-drawer {
+  transform: translateX(100%);
+}
+.plate-drawer::backdrop {
+  opacity: 0;
+}
+.plate-drawer[open] {
+  transform: none;
+}
+.plate-drawer[open]::backdrop {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plate-drawer,
+  .plate-drawer::backdrop {
+    transition: transform 320ms cubic-bezier(0.2, 0, 0.1, 1), opacity 320ms, display 320ms allow-discrete, overlay 320ms allow-discrete;
+  }
+}
+@starting-style {
+  .plate-drawer[open] {
+    transform: translateX(100%);
+  }
+  .plate-drawer[open]::backdrop {
+    opacity: 0;
   }
 }
