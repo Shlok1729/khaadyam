@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-import { ShoppingBag, Menu, X, ArrowRight } from "lucide-react";
+import { ShoppingBag, Menu, User, X, ArrowRight } from "lucide-react";
 
 export function Header() {
   const pathname = usePathname();
@@ -21,7 +21,7 @@ export function Header() {
   return (
     <>
       {/* Announcement Bar */}
-      <div className="bg-[#5F252D] text-[#F4EFE6] px-4 py-2 text-xs md:text-sm font-medium tracking-wide flex items-center justify-between border-b border-[#4A1C23]">
+      <div className="print:hidden bg-[#5F252D] text-[#F4EFE6] px-4 py-2 text-xs md:text-sm font-medium tracking-wide flex items-center justify-between border-b border-[#4A1C23]">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
           <div className="hidden sm:flex items-center gap-2">
             <span className="font-semibold text-[#EADCD8]">
@@ -44,7 +44,7 @@ export function Header() {
       </div>
 
       {/* Main Header */}
-      <header className="sticky top-0 z-40 w-full bg-[#F4EFE6]/95 backdrop-blur-md border-b border-[#D9CFBF]/70 transition-smooth">
+      <header className="print:hidden sticky top-0 z-40 w-full bg-[#F4EFE6]/95 backdrop-blur-md border-b border-[#D9CFBF]/70 transition-smooth">
         <div className="max-w-7xl mx-auto h-20 px-4 md:px-8 flex items-center justify-between">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
@@ -131,6 +131,11 @@ export function Header() {
               </button>
             </div>
 
+            {/* Account */}
+            <Link href="/account" aria-label={lang === "kn" ? "ನನ್ನ ಖಾತೆ" : "My account"} className="hidden sm:flex p-2 text-[#1D1A17] hover:text-[#5F252D] transition-smooth">
+              <User className="w-5 h-5" />
+            </Link>
+
             {/* The Plate (Cart) Button */}
             <button
               onClick={() => setIsPlateOpen(true)}
@@ -197,11 +202,22 @@ export function Header() {
             <Link
               href="/#memory-wall"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-between text-base font-medium text-[#1D1A17] py-2"
+              className="flex items-center justify-between text-base font-medium text-[#1D1A17] py-2 border-b border-[#E2D9CA]"
             >
               <span>{lang === "kn" ? "ನೆನಪಿನ ಗೋಡೆ" : "Memory Wall"}</span>
               <ArrowRight className="w-4 h-4 text-[#6B6157]" />
             </Link>
+            {([["/account", "My account", "ನನ್ನ ಖಾತೆ"], ["/track", "Track your order", "ಆರ್ಡರ್ ಎಲ್ಲಿದೆ"]] as const).map(([href, en, kn]) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between text-base font-medium text-[#1D1A17] py-2 border-b border-[#E2D9CA] last:border-0"
+              >
+                <span>{lang === "kn" ? kn : en}</span>
+                <ArrowRight className="w-4 h-4 text-[#6B6157]" />
+              </Link>
+            ))}
           </div>
         )}
       </header>

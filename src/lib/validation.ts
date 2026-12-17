@@ -35,6 +35,12 @@ export function normalisePhone(value: unknown): string {
   return digits;
 }
 
+export function normaliseEmail(value: unknown): string {
+  const email = text(value, 200).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new InputError("Enter a valid email address.");
+  return email;
+}
+
 export function parseCustomer(value: unknown): Customer {
   const input = asObject(value);
   const customer: Customer = {

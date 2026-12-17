@@ -55,6 +55,9 @@ export const capturePayment = (payment: RazorpayPayment) =>
     currency: payment.currency,
   });
 
+/** Sends the whole payment back to the customer. */
+export const refundPayment = (id: string) => call<{ id: string }>("POST", `/payments/${encodeURIComponent(id)}/refund`, { speed: "normal" });
+
 export async function createSubscription(monthlyRupees: number, months: number, name: string, number: string) {
   const plan = await call<{ id: string }>("POST", "/plans", {
     period: "monthly",

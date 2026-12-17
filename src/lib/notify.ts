@@ -5,6 +5,8 @@ import type { Order } from "@/lib/orders";
 
 // Optional emails through Resend. Without RESEND_API_KEY nothing is sent and
 // orders are still visible in /admin.
+export const emailEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+
 async function send(to: string, subject: string, text: string) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
@@ -46,6 +48,40 @@ export function notifyOrderPaid(order: Order) {
   );
 }
 
-export function notifyWhatsappOrder(order: Order) {
-  inBackground([shopEmail(), `WhatsApp order ${order.number}, not paid yet (Rs ${order.total})`, `${summary(order)}\n\nOpen it: ${SITE.url}/admin`]);
+export function notifyUnpaidOrder(order: Order) {
+  const kind = order.channel === "cod" ? "Cash on delivery" : "WhatsApp";
+  inBackground([shopEmail(), `${kind} order ${order.number}, not paid yet (Rs ${order.total})`, `${summary(order)}\n\nOpen it: ${SITE.url}/admin`]);
+  if (order.channel === "cod") {
+    inBackground([
+      order.customer.email,
+      `Your Khaadyam order ${order.number}`,
+      `Namaskara ${order.customer.name},\n\nWe have your order. Please keep Rs ${order.total} ready in cash when it arrives.\n\n${summary(order)}\n\nFollow your order: ${SITE.url}/order/${order.id}`,
+    ]);
+  }
+}
+
+export function notifyCancelled(order: Order) {
+  const refund = order.payment_status === "paid" ? " A refund is due." : "";
+  inBackground([shopEmail(), `Order ${order.number} was cancelled by the customer`, `Do not pack it.${refund}\n\n${summary(order)}\n\nOpen it: ${SITE.url}/admin`]);
+}
+
+const STATUS_MAIL: Partial<Record<Order["status"], string>> = {
+  shipped: "is on its way",
+  delivered: "was delivered",
+  cancelled: "was cancelled",
+};
+
+export function notifyStatus(order: Order) {
+  const what = STATUS_MAIL[order.status];
+  if (!what) return;
+  const tracking = order.status === "shipped" ? [order.tracking, order.tracking_url].filter(Boolean).join("\n") : "";
+  inBackground([
+    order.customer.email,
+    `Your Khaadyam order ${order.number} ${what}`,
+    `Namaskara ${order.customer.name},\n\nYour order ${order.number} ${what}.\n${tracking && `\nTracking: ${tracking}\n`}\nSee your order: ${SITE.url}/order/${order.id}`,
+  ]);
+}
+
+export function sendPasswordReset(email: string, path: string) {
+  inBackground([email, "Choose a new Khaadyam password", `Open this link to choose a new password. It works for one hour.\n\n${SITE.url}${path}\n\nIf you did not ask for this, you can ignore it.`]);
 }

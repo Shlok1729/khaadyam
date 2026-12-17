@@ -49,7 +49,6 @@ interface KhaadyamContextType {
   isSoldOut: (productId: string) => boolean;
   memories: CustomerMemory[];
   /** null until the server has answered. */
-  paymentsEnabled: boolean | null;
 }
 
 const KhaadyamContext = createContext<KhaadyamContextType | undefined>(undefined);
@@ -107,7 +106,7 @@ export function KhaadyamProvider({ initialProducts, children }: { initialProduct
       .then(setStorefront)
       .catch((error) => {
         console.error("Could not load live stock", error);
-        setStorefront({ products: initialProducts, memories: [], paymentsEnabled: false });
+        setStorefront({ products: initialProducts, memories: [] });
       });
   }, [initialProducts]);
 
@@ -167,7 +166,6 @@ export function KhaadyamProvider({ initialProducts, children }: { initialProduct
         catalog,
         isSoldOut: (productId) => catalog.getProduct(productId)?.soldOut ?? false,
         memories: storefront?.memories ?? [],
-        paymentsEnabled: storefront?.paymentsEnabled ?? null,
       }}
     >
       {children}

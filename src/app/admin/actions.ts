@@ -5,11 +5,14 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { FOOD_FAMILIES } from "@/data/catalog";
+import { createResetPath } from "@/lib/account";
 import { adminConfigured, endSession, passwordMatches, requireAdmin, startSession } from "@/lib/admin";
 import { allow, clientIp, query } from "@/lib/db";
-import { getSubscriptionRecord, ORDER_STATUSES, setSubscriptionStatus } from "@/lib/orders";
+import { getOrder, getSubscriptionRecord, markRefundedBy, Order, ORDER_STATUSES, setSubscriptionStatus } from "@/lib/orders";
+import { notifyStatus } from "@/lib/notify";
 import { slugify } from "@/lib/products";
-import { changeSubscription } from "@/lib/razorpay";
+import { changeSubscription, getPayment, refundPayment } from "@/lib/razorpay";
+import { SITE } from "@/lib/site";
 import { text } from "@/lib/validation";
 
 export async function login(_previous: string, form: FormData): Promise<string> {
@@ -25,26 +28,57 @@ export async function logout() {
   redirect("/admin/login");
 }
 
-export async function updateOrder(form: FormData) {
+export async function updateOrder(form: FormData): Promise<{ error?: string; ok?: string }> {
   await requireAdmin();
   const status = text(form.get("status"), 20);
   if (!(ORDER_STATUSES as readonly string[]).includes(status)) throw new Error("Unknown order status");
-  await query("UPDATE orders SET status = $2, tracking = $3 WHERE id = $1", [text(form.get("id"), 64), status, text(form.get("tracking"), 200)]);
+  const trackingUrl = text(form.get("tracking_url"), 500);
+  if (trackingUrl && !/^https:\/\/[^\s"<>]+$/.test(trackingUrl)) return { error: "The tracking link must start with https://" };
+  const [order] = await query<Order & { previous: string }>(
+    `WITH old AS (SELECT id, status FROM orders WHERE id = $1 FOR UPDATE)
+     UPDATE orders o SET status = $2, tracking = $3, tracking_url = $4,
+       history = CASE WHEN old.status = $2 THEN o.history ELSE o.history || jsonb_build_object($2::text, now()) END
+     FROM old WHERE o.id = old.id RETURNING o.*, old.status AS previous`,
+    [text(form.get("id"), 64), status, text(form.get("tracking"), 200), trackingUrl]
+  );
+  if (!order) return { error: "This order no longer exists." };
+  if (order.previous !== order.status) notifyStatus(order);
   revalidatePath("/admin");
+  return { ok: "Saved." };
 }
 
-/** WhatsApp orders are paid outside the site, so they are marked by hand. */
+/** WhatsApp and cash orders are paid outside the site, so they are marked by hand. */
 export async function markPaid(form: FormData) {
   await requireAdmin();
-  await query("UPDATE orders SET payment_status = 'paid', paid_at = now() WHERE id = $1 AND channel = 'whatsapp' AND payment_status = 'pending'", [text(form.get("id"), 64)]);
+  await query("UPDATE orders SET payment_status = 'paid', paid_at = now() WHERE id = $1 AND channel IN ('whatsapp', 'cod') AND payment_status = 'pending'", [text(form.get("id"), 64)]);
   revalidatePath("/admin");
 }
 
-/** Records a refund already made in Razorpay or by hand. It does not move money. */
-export async function markRefunded(form: FormData) {
+/** Sends the money back through Razorpay. Cash and WhatsApp payments are returned by hand and only recorded here. */
+export async function refundOrder(form: FormData): Promise<{ error?: string; ok?: string }> {
   await requireAdmin();
-  await query("UPDATE orders SET payment_status = 'refunded' WHERE id = $1 AND payment_status = 'paid'", [text(form.get("id"), 64)]);
+  const order = await getOrder(text(form.get("id"), 64));
+  if (!order || order.payment_status !== "paid") return { error: "There is no payment to refund." };
+  if (order.razorpay_payment_id) {
+    try {
+      // It may already have been refunded in the Razorpay dashboard.
+      if ((await getPayment(order.razorpay_payment_id)).status !== "refunded") await refundPayment(order.razorpay_payment_id);
+    } catch (error) {
+      console.error(`Refund failed for order ${order.number}`, error);
+      return { error: "Razorpay did not accept the refund. Check this payment in the Razorpay dashboard." };
+    }
+  }
+  await markRefundedBy("id", order.id);
   revalidatePath("/admin");
+  return { ok: "Refunded." };
+}
+
+/** For customers who contact the shop because they forgot their password. */
+export async function makeResetLink(form: FormData): Promise<{ error?: string; ok?: string }> {
+  await requireAdmin();
+  const [user] = await query<{ id: string }>("SELECT id FROM users WHERE id = $1", [text(form.get("id"), 64)]);
+  if (!user) return { error: "This account no longer exists." };
+  return { ok: `${SITE.url}${await createResetPath(user.id)}` };
 }
 
 export async function updateSubscription(form: FormData) {

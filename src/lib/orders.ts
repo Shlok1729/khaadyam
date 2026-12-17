@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { query } from "@/lib/db";
-import { notifyOrderPaid, notifyWhatsappOrder } from "@/lib/notify";
+import { notifyOrderPaid, notifyUnpaidOrder } from "@/lib/notify";
 import { quoteOrder, quoteSubscription, ResolvedLine, Tenure } from "@/lib/pricing";
 import * as razorpay from "@/lib/razorpay";
 import { Customer } from "@/lib/validation";
@@ -19,8 +19,9 @@ export interface OrderItem {
 export interface Order extends Record<string, unknown> {
   id: string;
   number: string;
+  user_id: string | null;
   subscription_id: string | null;
-  channel: "razorpay" | "whatsapp" | "subscription";
+  channel: "razorpay" | "whatsapp" | "cod" | "subscription";
   customer: Customer;
   items: OrderItem[];
   note: string;
@@ -31,6 +32,9 @@ export interface Order extends Record<string, unknown> {
   payment_status: "pending" | "paid" | "failed" | "refunded";
   status: OrderStatus;
   tracking: string;
+  tracking_url: string;
+  /** When each status was reached, as ISO dates. */
+  history: Partial<Record<OrderStatus | "refunded", string>>;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
   created_at: Date;
@@ -40,6 +44,7 @@ export interface Order extends Record<string, unknown> {
 export interface Subscription extends Record<string, unknown> {
   id: string;
   number: string;
+  user_id: string | null;
   plan_name: string;
   customer: Customer;
   items: OrderItem[];
@@ -56,6 +61,17 @@ export interface Subscription extends Record<string, unknown> {
 export const ORDER_STATUSES = ["new", "packed", "shipped", "delivered", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+/** One or two words for lists. */
+export function orderLabel(order: Order): string {
+  if (order.payment_status === "refunded") return "refunded";
+  if (order.status === "cancelled") return order.payment_status === "paid" ? "cancelled, refund due" : "cancelled";
+  if (order.status === "new") {
+    if (order.payment_status === "paid") return "confirmed";
+    return order.channel === "cod" ? "pay on delivery" : "payment not received";
+  }
+  return { packed: "packed", shipped: "on its way", delivered: "delivered" }[order.status];
+}
+
 const newNumber = (prefix: string) => `${prefix}-${randomBytes(4).toString("hex").toUpperCase()}`;
 
 const freeze = (lines: ResolvedLine[]): OrderItem[] =>
@@ -68,6 +84,9 @@ const freeze = (lines: ResolvedLine[]): OrderItem[] =>
     quantity,
   }));
 
+/** Cash on delivery needs no outside service, so it only has an on/off switch. */
+export const codEnabled = () => process.env.CASH_ON_DELIVERY === "on";
+
 export async function getOrder(id: string) {
   return (await query<Order>("SELECT * FROM orders WHERE id = $1", [id]))[0];
 }
@@ -76,29 +95,29 @@ export async function getSubscriptionRecord(id: string) {
   return (await query<Subscription>("SELECT * FROM subscriptions WHERE id = $1", [id]))[0];
 }
 
-export async function createOrder(lines: ResolvedLine[], customer: Customer, note: string, channel: "razorpay" | "whatsapp") {
+export async function createOrder(lines: ResolvedLine[], customer: Customer, note: string, channel: "razorpay" | "whatsapp" | "cod", userId: string | null) {
   const quote = quoteOrder(lines);
   const number = newNumber("KDY");
   const razorpayOrder = channel === "razorpay" ? await razorpay.createOrder(quote.total, number) : null;
   const [order] = await query<Order>(
-    `INSERT INTO orders (id, number, channel, customer, items, note, subtotal, discount, delivery, total, razorpay_order_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+    `INSERT INTO orders (id, number, channel, customer, items, note, subtotal, discount, delivery, total, razorpay_order_id, user_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
     [randomUUID(), number, channel, JSON.stringify(customer), JSON.stringify(freeze(lines)), note,
-      quote.subtotal, quote.discount, quote.delivery, quote.total, razorpayOrder?.id ?? null]
+      quote.subtotal, quote.discount, quote.delivery, quote.total, razorpayOrder?.id ?? null, userId]
   );
-  if (channel === "whatsapp") notifyWhatsappOrder(order);
+  if (channel !== "razorpay") notifyUnpaidOrder(order);
   return order;
 }
 
-export async function createSubscription(lines: ResolvedLine[], tenure: Tenure, customer: Customer, planName: string) {
+export async function createSubscription(lines: ResolvedLine[], tenure: Tenure, customer: Customer, planName: string, userId: string | null) {
   const quote = quoteSubscription(lines, tenure);
   const number = newNumber("KDS");
   const remote = await razorpay.createSubscription(quote.total, tenure, `Khaadyam: ${planName}`, number);
   const [subscription] = await query<Subscription>(
-    `INSERT INTO subscriptions (id, number, plan_name, customer, items, tenure, subtotal, discount, delivery, monthly_total, razorpay_subscription_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+    `INSERT INTO subscriptions (id, number, plan_name, customer, items, tenure, subtotal, discount, delivery, monthly_total, razorpay_subscription_id, user_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
     [randomUUID(), number, planName, JSON.stringify(customer), JSON.stringify(freeze(lines)), tenure,
-      quote.subtotal, quote.discount, quote.delivery, quote.total, remote.id]
+      quote.subtotal, quote.discount, quote.delivery, quote.total, remote.id, userId]
   );
   return subscription;
 }
@@ -136,6 +155,9 @@ export async function recordPaymentFailure(razorpayOrderId: string) {
   await query("UPDATE orders SET payment_status = 'failed' WHERE razorpay_order_id = $1 AND payment_status = 'pending'", [razorpayOrderId]);
 }
 
+export const markRefundedBy = (column: "id" | "razorpay_payment_id", value: string) =>
+  query(`UPDATE orders SET payment_status = 'refunded', history = history || jsonb_build_object('refunded', now()) WHERE ${column} = $1 AND payment_status = 'paid'`, [value]);
+
 /** Every successful monthly charge becomes one paid order to pack. */
 export async function recordSubscriptionCharge(razorpaySubscriptionId: string, payment: razorpay.RazorpayPayment): Promise<boolean> {
   const [sub] = await query<Subscription>("SELECT * FROM subscriptions WHERE razorpay_subscription_id = $1", [razorpaySubscriptionId]);
@@ -146,11 +168,11 @@ export async function recordSubscriptionCharge(razorpaySubscriptionId: string, p
   const settled = await settle(payment);
   if (!settled) return false;
   const [order] = await query<Order>(
-    `INSERT INTO orders (id, number, subscription_id, channel, customer, items, note, subtotal, discount, delivery, total, payment_status, razorpay_payment_id, paid_at)
-     VALUES ($1, $2, $3, 'subscription', $4, $5, $6, $7, $8, $9, $10, 'paid', $11, now())
+    `INSERT INTO orders (id, number, subscription_id, channel, customer, items, note, subtotal, discount, delivery, total, payment_status, razorpay_payment_id, user_id, paid_at)
+     VALUES ($1, $2, $3, 'subscription', $4, $5, $6, $7, $8, $9, $10, 'paid', $11, $12, now())
      ON CONFLICT (razorpay_payment_id) DO NOTHING RETURNING *`,
     [randomUUID(), newNumber("KDY"), sub.id, JSON.stringify(sub.customer), JSON.stringify(sub.items),
-      `Monthly box ${sub.number}`, sub.subtotal, sub.discount, sub.delivery, sub.monthly_total, settled.id]
+      `Monthly box ${sub.number}`, sub.subtotal, sub.discount, sub.delivery, sub.monthly_total, settled.id, sub.user_id]
   );
   if (order) notifyOrderPaid(order);
   return true;

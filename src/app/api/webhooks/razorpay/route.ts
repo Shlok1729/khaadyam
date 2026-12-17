@@ -1,4 +1,4 @@
-import { recordOrderPayment, recordPaymentFailure, recordSubscriptionCharge, setSubscriptionStatus } from "@/lib/orders";
+import { markRefundedBy, recordOrderPayment, recordPaymentFailure, recordSubscriptionCharge, setSubscriptionStatus } from "@/lib/orders";
 import { RazorpayPayment, RazorpaySubscription, validWebhookSignature } from "@/lib/razorpay";
 
 interface Event {
@@ -20,6 +20,8 @@ export async function POST(request: Request) {
       await setSubscriptionStatus(subscription.id, subscription.status);
     } else if (event.startsWith("subscription.") && subscription) {
       await setSubscriptionStatus(subscription.id, subscription.status);
+    } else if (event === "refund.processed" && payment?.status === "refunded") {
+      await markRefundedBy("razorpay_payment_id", payment.id);
     } else if (event === "payment.failed" && payment?.order_id) {
       await recordPaymentFailure(payment.order_id);
     } else if ((event === "payment.captured" || event === "payment.authorized" || event === "order.paid") && payment) {

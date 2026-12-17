@@ -57,6 +57,7 @@ before(async () => {
       RAZORPAY_KEY_SECRET: SECRET,
       RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET,
       NEXT_PUBLIC_WHATSAPP_NUMBER: "919000000000",
+      CASH_ON_DELIVERY: "on",
       ADMIN_PASSWORD: "a-long-test-password",
       RESEND_API_KEY: "",
     },
@@ -156,6 +157,34 @@ test("a WhatsApp order is saved unpaid with a link to send it", async () => {
   const placed = await order({ channel: "whatsapp" });
   assert.equal(placed.body.razorpayOrderId, null);
   assert.match(await page(placed.body.url), /wa\.me\/919000000000/);
+});
+
+test("a cash on delivery order is placed without a payment", async () => {
+  const placed = await order({ channel: "cod" });
+  assert.equal(placed.status, 200);
+  assert.equal(placed.body.razorpayOrderId, null);
+  const html = (await page(placed.body.url)).replaceAll("<!-- -->", "");
+  assert.match(html, /Your order is placed/);
+  assert.match(html, /keep ₹344 ready in cash/);
+  assert.doesNotMatch(html, /12 Test Road|9845000000/); // the link alone does not reveal the address
+});
+
+test("a refund made in Razorpay shows on the order", async () => {
+  const placed = await order();
+  const payment = pay({ order_id: placed.body.razorpayOrderId, amount: TOTAL * 100 });
+  await webhook("payment.captured", { payment: { entity: payment } });
+  await webhook("refund.processed", { payment: { entity: { ...payment, status: "captured" } } }); // only part refunded
+  assert.match(await page(placed.body.url), /Your order is confirmed/);
+  await webhook("refund.processed", { payment: { entity: { ...payment, status: "refunded" } } });
+  assert.match(await page(placed.body.url), /This order was refunded/);
+});
+
+test("account pages need a login", async () => {
+  for (const path of ["/account", "/account/addresses", "/account/profile"]) {
+    const html = await (await fetch(SITE + path, { headers: { cookie: "khaadyam_session=forged" } })).text();
+    assert.doesNotMatch(html, /Log out/);
+    assert.match(html, /Create an account/);
+  }
 });
 
 test("each monthly charge creates exactly one box", async () => {

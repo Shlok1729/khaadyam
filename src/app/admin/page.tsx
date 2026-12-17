@@ -4,11 +4,13 @@ import { requireAdmin } from "@/lib/admin";
 import { query } from "@/lib/db";
 import { Order, ORDER_STATUSES, Subscription } from "@/lib/orders";
 import { ProductRow } from "@/lib/products";
-import { logout, markPaid, markRefunded, reviewMemory, setStock, updateOrder, updateSubscription } from "./actions";
+import { ActionForm } from "@/components/ActionForm";
+import { CustomerLink } from "./CustomerLink";
+import { logout, markPaid, refundOrder, reviewMemory, setStock, updateOrder, updateSubscription } from "./actions";
 
 export const metadata: Metadata = { title: "Kitchen", robots: { index: false } };
 
-const TABS = { orders: "To pack", unpaid: "Not paid", done: "Finished", subscriptions: "Monthly boxes", products: "Products", memories: "Memories" } as const;
+const TABS = { orders: "To pack", unpaid: "Not paid", refunds: "Refunds due", done: "Finished", subscriptions: "Monthly boxes", products: "Products", customers: "Customers", memories: "Memories" } as const;
 type Tab = keyof typeof TABS;
 const PAGE_SIZE = 50;
 
@@ -17,9 +19,10 @@ const button = "px-4 py-2 rounded-full text-xs font-semibold border border-[#5F2
 const when = (date: Date) => new Date(date).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
 const FILTERS: Partial<Record<Tab, string>> = {
-  orders: "payment_status = 'paid' AND status IN ('new', 'packed', 'shipped')",
-  unpaid: "payment_status IN ('pending', 'failed') AND status <> 'cancelled'",
-  done: "status IN ('delivered', 'cancelled') OR payment_status = 'refunded'",
+  orders: "(payment_status = 'paid' OR (channel = 'cod' AND payment_status = 'pending')) AND status IN ('new', 'packed', 'shipped')",
+  unpaid: "payment_status IN ('pending', 'failed') AND status <> 'cancelled' AND (channel <> 'cod' OR status = 'delivered')",
+  refunds: "payment_status = 'paid' AND status = 'cancelled'",
+  done: "(status IN ('delivered', 'cancelled') AND NOT (status = 'cancelled' AND payment_status = 'paid')) OR payment_status = 'refunded'",
 };
 
 function People({ customer: c }: { customer: Order["customer"] }) {
@@ -54,19 +57,24 @@ async function Orders({ tab, page }: { tab: Tab; page: number }) {
           {order.note && <p className="bg-[#E9DFCE]/60 rounded-lg p-3 whitespace-pre-wrap">{order.note}</p>}
           <People customer={order.customer} />
           <div className="flex flex-wrap gap-2 items-center">
-            <form action={updateOrder} className="flex flex-wrap gap-2 items-center">
+            <ActionForm action={updateOrder} className="flex flex-wrap gap-2 items-center">
               <input type="hidden" name="id" value={order.id} />
               <select key={order.status} name="status" defaultValue={order.status} aria-label="Status" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs">
                 {ORDER_STATUSES.map((s) => <option key={s}>{s}</option>)}
               </select>
               <input name="tracking" defaultValue={order.tracking} maxLength={200} placeholder="Courier and tracking no." aria-label="Tracking" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs" />
+              <input name="tracking_url" type="url" defaultValue={order.tracking_url} maxLength={500} placeholder="Tracking link (https://…)" aria-label="Tracking link" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-xs" />
               <button className={button}>Save</button>
-            </form>
-            {order.channel === "whatsapp" && order.payment_status === "pending" && (
+            </ActionForm>
+            {(order.channel === "whatsapp" || order.channel === "cod") && order.payment_status === "pending" && order.status !== "cancelled" && (
               <form action={markPaid}><input type="hidden" name="id" value={order.id} /><button className={button}>Payment received</button></form>
             )}
             {order.payment_status === "paid" && (
-              <form action={markRefunded}><input type="hidden" name="id" value={order.id} /><button className={button} title="Make the refund in Razorpay first">Mark as refunded</button></form>
+              <ActionForm action={refundOrder} className="flex flex-wrap gap-2 items-center"
+                confirm={order.razorpay_payment_id ? `Send ₹${order.total} back to ${order.customer.name} through Razorpay?` : `Have you already returned ₹${order.total} to ${order.customer.name}? This only records it.`}>
+                <input type="hidden" name="id" value={order.id} />
+                <button className={button}>{order.razorpay_payment_id ? `Refund ₹${order.total}` : "Mark as refunded"}</button>
+              </ActionForm>
             )}
           </div>
         </article>
@@ -135,6 +143,34 @@ async function Products() {
   );
 }
 
+async function Customers({ search }: { search: string }) {
+  const customers = await query<{ id: string; name: string; email: string; phone: string; orders: number; spent: number }>(
+    `SELECT u.id, u.name, u.email, u.phone, count(o.id)::int AS orders, coalesce(sum(o.total) FILTER (WHERE o.payment_status = 'paid'), 0)::int AS spent
+     FROM users u LEFT JOIN orders o ON o.user_id = u.id
+     WHERE $1 = '' OR position(lower($1) in lower(u.name || ' ' || u.email || ' ' || u.phone)) > 0
+     GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`,
+    [search]
+  );
+  return (
+    <>
+      <form className="flex gap-2">
+        <input type="hidden" name="tab" value="customers" />
+        <input name="q" type="search" defaultValue={search} maxLength={100} placeholder="Name, email or phone" aria-label="Search customers" className="p-2 border border-[#D9CFBF] rounded-lg bg-white text-sm flex-1" />
+        <button className={button}>Search</button>
+      </form>
+      <p className="text-xs text-[#5A5048]">A reset link lets anyone who has it into the account. Only send it to the email or phone number shown here.</p>
+      {!customers.length && <p className="text-[#5A5048]">No customer accounts found.</p>}
+      {customers.map((c) => (
+        <article key={c.id} className={card}>
+          <span><strong>{c.name}</strong> · {c.email} · {c.phone}</span>
+          <span>{c.orders} orders · ₹{c.spent} paid</span>
+          <CustomerLink id={c.id} />
+        </article>
+      ))}
+    </>
+  );
+}
+
 async function Memories() {
   const memories = await query<{ id: string; quote: string; author: string; city: string; approved: boolean }>(
     "SELECT * FROM memories ORDER BY approved, created_at DESC LIMIT 200"
@@ -172,7 +208,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </Link>
         ))}
       </nav>
-      {tab === "subscriptions" ? <Subscriptions /> : tab === "products" ? <Products /> : tab === "memories" ? <Memories /> : <Orders tab={tab} page={page} />}
+      {tab === "subscriptions" ? <Subscriptions /> : tab === "products" ? <Products /> : tab === "customers" ? <Customers search={typeof params.q === "string" ? params.q.trim().slice(0, 100) : ""} /> : tab === "memories" ? <Memories /> : <Orders tab={tab} page={page} />}
     </main>
   );
 }

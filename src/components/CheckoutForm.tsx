@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import React, { useState } from "react";
-import { Lock, MessageCircle } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { Catalog, linesForProducts } from "@/data/catalog";
 import { openRazorpay } from "@/lib/openRazorpay";
@@ -40,11 +40,19 @@ function resolvePlan(plan: string, catalog: Catalog, customList: ResolvedLine[])
 const input =
   "w-full p-3 bg-white border border-[#D9CFBF] rounded-xl text-sm text-[#1D1A17] focus:outline-2 focus:outline-[#5F252D]";
 
-export function CheckoutForm({ plan }: { plan: string | null }) {
+type Channel = "razorpay" | "cod" | "whatsapp";
+
+export function CheckoutForm({ plan, account, online, cod }: {
+  plan: string | null;
+  /** The signed-in customer, if any. The default address comes first. */
+  account?: { name: string; phone: string; email: string; addresses: { id: string; details: Customer }[] };
+  online: boolean;
+  cod: boolean;
+}) {
   const router = useRouter();
   const {
     lang, plateItems, clearPlate, boxNote, setBoxNote, customList,
-    subscriptionTenure, setSubscriptionTenure, paymentsEnabled, catalog,
+    subscriptionTenure, setSubscriptionTenure, catalog,
   } = useKhaadyam();
   const kn = lang === "kn";
   const [saved, setSaved] = usePersisted<Customer>("khaadyam_address", EMPTY, parseSaved);
@@ -53,7 +61,23 @@ export function CheckoutForm({ plan }: { plan: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const customer = { ...saved, ...edits };
+  const channels: Channel[] = [
+    ...(online ? (["razorpay"] as const) : []),
+    ...(cod && !plan ? (["cod"] as const) : []),
+    ...(SITE.whatsapp && !plan ? (["whatsapp"] as const) : []),
+  ];
+  const [chosen, setChosen] = useState<Channel | null>(null);
+  const channel = chosen ?? channels[0];
+  const channelLabel: Record<Channel, [string, string]> = {
+    razorpay: kn ? ["ಆನ್‌ಲೈನ್ ಪಾವತಿ", "ಯುಪಿಐ, ಕಾರ್ಡ್, ನೆಟ್‌ಬ್ಯಾಂಕಿಂಗ್ · Razorpay"] : ["Pay online", "UPI, cards and netbanking, handled securely by Razorpay"],
+    cod: kn ? ["ತಲುಪಿದಾಗ ನಗದು", "ಪಾರ್ಸೆಲ್ ಬಂದಾಗ ಪಾವತಿಸಿ"] : ["Cash on delivery", "Pay when the parcel arrives"],
+    whatsapp: kn ? ["ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಆರ್ಡರ್", "ಅಲ್ಲಿ ದೃಢಪಡಿಸಿ ಪಾವತಿಸಿ"] : ["Order on WhatsApp", "We confirm and take payment there"],
+  };
+
+  const [addressId, setAddressId] = useState(account?.addresses[0]?.id ?? "new");
+  const picked = account?.addresses.find((a) => a.id === addressId)?.details;
+  const base: Customer = account ? { ...EMPTY, name: account.name, phone: account.phone, ...picked, email: account.email } : saved;
+  const customer = { ...base, ...edits };
   const subscription = plan ? resolvePlan(plan, catalog, customList) : null;
   const items = plan ? subscription?.items ?? [] : plateItems;
   const quote = plan ? quoteSubscription(items, subscriptionTenure) : quoteOrder(items);
@@ -73,7 +97,6 @@ export function CheckoutForm({ plan }: { plan: string | null }) {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const channel = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "whatsapp" ? "whatsapp" : "razorpay";
     setBusy(true);
     setError("");
     try {
@@ -87,14 +110,17 @@ export function CheckoutForm({ plan }: { plan: string | null }) {
           tenure: subscriptionTenure,
           planName: subscription?.name,
           customer,
+          saveAddress: Boolean(account) && remember,
           note: boxNote,
           expectedTotal: quote.total,
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      setSaved(remember ? customer : EMPTY);
-      if (!remember) setEdits(customer);
+      if (!account) {
+        setSaved(remember ? customer : EMPTY);
+        if (!remember) setEdits(customer);
+      }
 
       if (channel === "razorpay") {
         const paid = await openRazorpay({
@@ -141,6 +167,24 @@ export function CheckoutForm({ plan }: { plan: string | null }) {
       <form onSubmit={submit} className="grid md:grid-cols-[1fr_22rem] gap-8 items-start">
         <div className="flex flex-col gap-4">
           <h2 className="font-semibold text-[#5F252D]">{kn ? "ಎಲ್ಲಿಗೆ ಕಳಿಸಬೇಕು?" : "Where should we send it?"}</h2>
+          {!account && (
+            <p className="text-sm text-[#5A5048]">
+              {kn ? "ಖಾತೆ ಇದೆಯೇ? " : "Have an account? "}
+              <Link href={`/account/login?next=${encodeURIComponent(plan ? `/checkout?plan=${plan}` : "/checkout")}`} className="underline">{kn ? "ಲಾಗಿನ್ ಮಾಡಿ" : "Log in"}</Link>
+              {kn ? ". ಖಾತೆ ಇಲ್ಲದೆಯೂ ಆರ್ಡರ್ ಮಾಡಬಹುದು." : ". You can also order without one."}
+            </p>
+          )}
+          {account && account.addresses.length > 0 && (
+            <fieldset className="grid sm:grid-cols-2 gap-3">
+              <legend className="sr-only">{kn ? "ಉಳಿಸಿದ ವಿಳಾಸಗಳು" : "Saved addresses"}</legend>
+              {[...account.addresses, { id: "new", details: null }].map(({ id, details }) => (
+                <label key={id} className={`border rounded-xl p-3 text-sm flex gap-2 cursor-pointer ${id === addressId ? "border-[#5F252D] bg-[#FBF8F2]" : "border-[#D9CFBF]"}`}>
+                  <input type="radio" name="savedAddress" checked={id === addressId} onChange={() => { setAddressId(id); setEdits({}); }} />
+                  {details ? <span><strong>{details.name}</strong><br />{details.line1}, {details.city} {details.pincode}</span> : <span>{kn ? "ಹೊಸ ವಿಳಾಸ" : "A new address"}</span>}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <div className="grid sm:grid-cols-2 gap-4">
             {field("name", kn ? "ಪೂರ್ಣ ಹೆಸರು" : "Full name", { required: true, minLength: 2, maxLength: 100, autoComplete: "name" })}
             {field("phone", kn ? "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ" : "Mobile number", { required: true, type: "tel", inputMode: "tel", autoComplete: "tel", maxLength: 20 })}
@@ -167,7 +211,7 @@ export function CheckoutForm({ plan }: { plan: string | null }) {
           )}
           <label className="flex items-center gap-2 text-xs text-[#5A5048]">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            {kn ? "ಈ ಸಾಧನದಲ್ಲಿ ವಿಳಾಸ ಉಳಿಸಿ" : "Remember this address on this device"}
+            {kn ? (account ? "ನನ್ನ ಖಾತೆಯಲ್ಲಿ ವಿಳಾಸ ಉಳಿಸಿ" : "ಈ ಸಾಧನದಲ್ಲಿ ವಿಳಾಸ ಉಳಿಸಿ") : account ? "Save this address to my account" : "Remember this address on this device"}
           </label>
         </div>
 
@@ -206,33 +250,37 @@ export function CheckoutForm({ plan }: { plan: string | null }) {
             <p className="text-xs text-[#5A5048]">
               {kn
                 ? `ಇಂದು ₹${quote.total}, ನಂತರ ${subscriptionTenure} ತಿಂಗಳವರೆಗೆ ಪ್ರತಿ ತಿಂಗಳೂ ಅಷ್ಟೇ ಮೊತ್ತ ಸ್ವಯಂ ಪಾವತಿಯಾಗುತ್ತದೆ. ಯಾವಾಗ ಬೇಕಾದರೂ ರದ್ದುಮಾಡಿ.`
-                : `You pay ₹${quote.total} today, then the same amount automatically each month, ${subscriptionTenure} payments in all. Cancel any time by contacting us.`}
+                : `You pay ₹${quote.total} today, then the same amount automatically each month, ${subscriptionTenure} payments in all. Cancel any time.`}
             </p>
           )}
           {error && <p role="alert" className="text-sm text-[#B45431] font-medium">{error}</p>}
-          {paymentsEnabled && (
-            <button type="submit" value="razorpay" disabled={busy}
-              className="w-full bg-[#5F252D] hover:bg-[#461920] disabled:opacity-60 text-[#F4EFE6] py-3.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer">
-              <Lock className="w-4 h-4" />
-              {busy ? (kn ? "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…" : "Please wait…") : plan ? (kn ? "ಪ್ರಾರಂಭಿಸಿ ಮತ್ತು ಪಾವತಿಸಿ" : "Start and pay") : kn ? `₹${quote.total} ಪಾವತಿಸಿ` : `Pay ₹${quote.total}`}
-            </button>
+          {channels.length > 1 && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-xs font-semibold mb-2">{kn ? "ಹೇಗೆ ಪಾವತಿಸುತ್ತೀರಿ?" : "How would you like to pay?"}</legend>
+              {channels.map((key) => (
+                <label key={key} className={`border rounded-xl p-3 text-sm flex gap-3 items-start cursor-pointer ${key === channel ? "border-[#5F252D] bg-white" : "border-[#D9CFBF]"}`}>
+                  <input type="radio" name="channel" className="mt-1" checked={key === channel} onChange={() => setChosen(key)} />
+                  <span><strong>{channelLabel[key][0]}</strong><span className="block text-xs text-[#6B6157]">{channelLabel[key][1]}</span></span>
+                </label>
+              ))}
+            </fieldset>
           )}
-          {!plan && SITE.whatsapp && (
-            <button type="submit" value="whatsapp" disabled={busy}
-              className="w-full border border-[#1F8F4A] text-[#1A7A3E] hover:bg-white disabled:opacity-60 py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer">
-              <MessageCircle className="w-4 h-4" />
-              {kn ? "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ" : "Order on WhatsApp instead"}
-            </button>
-          )}
-          {paymentsEnabled === false && (plan || !SITE.whatsapp) && (
+          {channel ? (
+            <>
+              <button type="submit" disabled={busy}
+                className="w-full bg-[#5F252D] hover:bg-[#461920] disabled:opacity-60 text-[#F4EFE6] py-3.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer">
+                {channel === "razorpay" && <Lock className="w-4 h-4" />}
+                {busy ? (kn ? "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…" : "Please wait…")
+                  : plan ? (kn ? "ಪ್ರಾರಂಭಿಸಿ ಮತ್ತು ಪಾವತಿಸಿ" : "Start and pay")
+                  : channel === "razorpay" ? (kn ? `₹${quote.total} ಪಾವತಿಸಿ` : `Pay ₹${quote.total}`)
+                  : kn ? "ಆರ್ಡರ್ ಮಾಡಿ" : "Place order"}
+              </button>
+              {channels.length === 1 && <p className="text-[11px] text-center text-[#6B6157]">{channelLabel[channel].join(" · ")}</p>}
+            </>
+          ) : (
             <p className="text-sm text-[#5A5048]">
               {kn ? "ಆನ್‌ಲೈನ್ ಪಾವತಿ ಸದ್ಯ ಲಭ್ಯವಿಲ್ಲ." : "Online payment is not available right now."}{" "}
               <Link href="/policies/contact" className="underline">{kn ? "ಸಂಪರ್ಕಿಸಿ" : "Contact us to order"}</Link>.
-            </p>
-          )}
-          {paymentsEnabled && (
-            <p className="text-[11px] text-center text-[#6B6157]">
-              {kn ? "ಯುಪಿಐ, ಕಾರ್ಡ್, ನೆಟ್‌ಬ್ಯಾಂಕಿಂಗ್ · Razorpay ಮೂಲಕ ಸುರಕ್ಷಿತ" : "UPI, cards and netbanking, handled securely by Razorpay"}
             </p>
           )}
         </aside>
