@@ -30,7 +30,7 @@ export function ProductDetail({ initial }: { initial: Product }) {
       </nav>
       <div className="grid md:grid-cols-2 gap-8 md:gap-14">
         <div className="relative aspect-square rounded-3xl overflow-hidden bg-gradient-to-br from-[#F5EDE3] to-[#E5D7C6] border border-[#D9CFBF]">
-          <ProductPhoto product={product} lang={lang} sizes="(min-width: 768px) 50vw, 100vw" />
+          <ProductPhoto product={product} sizes="(min-width: 768px) 50vw, 100vw" />
         </div>
         <div className="flex flex-col gap-5">
           <h1 className="font-serif-brand text-4xl md:text-5xl text-[#1D1A17]">{title}</h1>

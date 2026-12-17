@@ -72,7 +72,7 @@ export function ProductModal() {
         </div>
 
         <div className="relative h-52 shrink-0 rounded-2xl overflow-hidden bg-[#EFE5D8]">
-          <ProductPhoto product={prod} lang={lang} sizes="(min-width: 768px) 620px, 100vw" />
+          <ProductPhoto product={prod} sizes="(min-width: 768px) 620px, 100vw" />
         </div>
 
         {/* Product Identity */}

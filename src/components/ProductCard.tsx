@@ -28,7 +28,7 @@ export function ProductCard({ prod, onAdded }: { prod: Product; onAdded: (messag
         aria-label={`${kn ? "ವಿವರ ನೋಡಿ" : "Quick view"}: ${title}`}
         className="relative w-full h-44 bg-gradient-to-br from-[#F5EDE3] via-[#EFE5D8] to-[#E5D7C6] border-b border-[#D9CFBF]/70 cursor-pointer"
       >
-        <ProductPhoto product={prod} lang={lang} sizes="(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw" />
+        <ProductPhoto product={prod} sizes="(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw" />
         <span
           className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#FAF9F5]/95 border border-[#D9CFBF]/80"
           style={{ color: prod.accentColor }}

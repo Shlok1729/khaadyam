@@ -10,10 +10,10 @@ import { FOOD_FAMILIES, linesForProducts, Product } from "@/data/catalog";
 import { quoteSubscription } from "@/lib/pricing";
 
 // Miniature thumbnail for list item rows
-function ItemThumbnail({ product, lang }: { product: Product; lang: string }) {
+function ItemThumbnail({ product }: { product: Product }) {
   return (
     <div className="relative w-11 h-11 rounded-xl overflow-hidden border border-[#D9CFBF] bg-[#FAF9F5] flex-shrink-0">
-      <ProductPhoto product={product} lang={lang} sizes="44px" label={false} />
+      <ProductPhoto product={product} sizes="44px" />
     </div>
   );
 }
@@ -329,7 +329,7 @@ export function SubscriptionSection() {
                       >
                         {/* Item Thumbnail & Details */}
                         <div className="flex items-center gap-3.5">
-                          <ItemThumbnail product={item.product} lang={lang} />
+                          <ItemThumbnail product={item.product} />
 
                           <div className="flex flex-col">
                             {/* Taxonomy Category Tag */}

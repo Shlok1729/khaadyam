@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Layers, UtensilsCrossed } from "lucide-react";
+import { MealPlateArt } from "@/components/FoodBowl";
 import { ProductCard } from "@/components/ProductCard";
 import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
@@ -81,44 +82,22 @@ export function ShopSection() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Swiped sideways on phones, a grid from tablets up */}
+            <div className="flex overflow-x-auto snap-x snap-mandatory scroll-px-4 -mx-4 px-4 pb-3 scrollbar-none md:grid md:overflow-visible md:mx-0 md:px-0 md:pb-0 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
               {catalog.meals.map((meal) => (
                 <div
                   key={meal.id}
-                  className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col justify-between gap-6 hover:shadow-md transition-smooth group"
+                  data-reveal
+                  className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-5 md:p-6 w-[84%] md:w-auto shrink-0 snap-start flex flex-col justify-between gap-6 hover:shadow-md transition-smooth group"
                 >
-                  {/* Plate Aesthetic Preview */}
-                  <div className="h-44 rounded-xl bg-[#EDE5D6] border border-[#D9CFBF]/60 p-5 flex flex-col justify-between relative overflow-hidden">
-                    <div className="flex items-center justify-between">
-                      <span className="font-serif-brand text-xl text-[#5F252D] font-medium">
-                        {lang === "kn" ? meal.kannadaTitle : meal.title}
-                      </span>
-                      <div className="flex items-center gap-1.5 bg-[#FAF9F5] px-2.5 py-1 rounded-full text-xs font-semibold text-[#1D1A17]">
-                        ₹{meal.price} {lang === "kn" ? "ತಟ್ಟೆ" : "the plate"}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-center my-auto">
-                      <div className="w-20 h-20 rounded-full border-4 border-dashed border-[#BFB3A0] flex items-center justify-center bg-[#FAF9F5]/80 shadow-inner group-hover:scale-105 transition-smooth">
-                        <span className="font-serif-brand text-2xl text-[#5F252D]">
-                          {lang === "kn" ? "ತಟ್ಟೆ" : "Plate"}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Color indicators */}
-                    <div className="flex items-center justify-between text-xs text-[#6B6157]">
-                      <span>{meal.includedProductIds.length} {lang === "kn" ? "ಪದಾರ್ಥಗಳು" : "items included"}</span>
-                      <div className="flex items-center gap-1.5">
-                        {meal.colors.map((color, idx) => (
-                          <span
-                            key={idx}
-                            className="w-3.5 h-3.5 rounded-full border border-white/60 shadow-xs"
-                            style={{ backgroundColor: color }}
-                          />
-                        ))}
-                      </div>
-                    </div>
+                  <div className="h-60 rounded-xl bg-[#EDE5D6] border border-[#D9CFBF]/60 flex items-center justify-center relative overflow-hidden">
+                    <MealPlateArt
+                      products={meal.includedProductIds.map((id) => catalog.getProduct(id)!)}
+                      className="h-[86%] transition-transform duration-700 ease-out group-hover:rotate-[20deg] motion-reduce:transition-none"
+                    />
+                    <span className="absolute top-3 right-3 bg-[#FAF9F5] px-2.5 py-1 rounded-full text-xs font-semibold text-[#1D1A17] shadow-xs">
+                      ₹{meal.price}
+                    </span>
                   </div>
 
                   {/* Meal Info */}

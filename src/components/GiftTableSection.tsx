@@ -94,7 +94,7 @@ export function GiftTableSection() {
                     >
                       {/* Thumbnail photo */}
                       <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-[#D9CFBF] bg-[#F4EFE6] relative">
-                        <ProductPhoto product={catalog.getProduct(meal.includedProductIds[0])!} lang={lang} sizes="56px" label={false} />
+                        <ProductPhoto product={catalog.getProduct(meal.includedProductIds[0])!} sizes="56px" />
                       </div>
 
                       {/* Content */}
@@ -263,7 +263,7 @@ export function GiftTableSection() {
 
         {/* Right Column: Authentic Stationery Postcard Preview */}
         <div className="w-full lg:col-span-5 flex flex-col justify-between">
-          <div className="h-full bg-gradient-to-br from-[#FFFDF9] via-[#FAF6EE] to-[#F3EDE2] border-2 border-[#D4C7B3] rounded-3xl p-5 sm:p-7 shadow-2xl relative flex flex-col justify-between gap-6 overflow-hidden">
+          <div data-reveal="post" className="h-full bg-gradient-to-br from-[#FFFDF9] via-[#FAF6EE] to-[#F3EDE2] border-2 border-[#D4C7B3] rounded-3xl p-5 sm:p-7 shadow-2xl relative flex flex-col justify-between gap-6 overflow-hidden">
             {/* Cotton Paper Subtle Texture Watermark */}
             <div className="absolute inset-0 pointer-events-none opacity-[0.03] bg-[radial-gradient(#1D1A17_1px,transparent_1px)] [background-size:12px_12px]" />
 
@@ -422,7 +422,7 @@ export function GiftTableSection() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Promise 1: Handwritten With Real Ink (Fountain Pen Nib) */}
-            <div className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
+            <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
               <div className="w-12 h-12 rounded-2xl bg-[#5F252D]/10 border border-[#5F252D]/20 flex items-center justify-center text-[#5F252D]">
                 <svg
                   className="w-6 h-6 text-[#5F252D]"
@@ -451,7 +451,7 @@ export function GiftTableSection() {
             </div>
 
             {/* Promise 2: No Price Tags Inside (Crossed-Out Rupee Tag) */}
-            <div className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
+            <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
               <div className="w-12 h-12 rounded-2xl bg-[#5F252D]/10 border border-[#5F252D]/20 flex items-center justify-center text-[#5F252D]">
                 <svg
                   className="w-6 h-6 text-[#5F252D]"
@@ -481,7 +481,7 @@ export function GiftTableSection() {
             </div>
 
             {/* Promise 3: Airtight Heritage Seal (Airtight Wax Seal with Ribbons) */}
-            <div className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
+            <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
               <div className="w-12 h-12 rounded-2xl bg-[#5F252D]/10 border border-[#5F252D]/20 flex items-center justify-center text-[#5F252D]">
                 <svg
                   className="w-6 h-6 text-[#5F252D]"

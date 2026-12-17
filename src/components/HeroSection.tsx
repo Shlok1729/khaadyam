@@ -46,8 +46,8 @@ export function HeroSection() {
                 </span>
               ) : (
                 <>
-                  <span className="block">Every home has an Amma.</span>
-                  <span className="block italic font-normal text-[#5F252D] mt-1 sm:mt-1.5">
+                  <span className="block hero-line">Every home has an Amma.</span>
+                  <span className="block hero-line [animation-delay:150ms] italic font-normal text-[#5F252D] mt-1 sm:mt-1.5">
                     Khaadyam is the taste she kept.
                   </span>
                 </>
@@ -111,7 +111,7 @@ export function HeroSection() {
             {/* Soft Architectural Arched Backdrop */}
             <div className="relative w-full max-w-sm sm:max-w-md lg:max-w-none aspect-[4/3] sm:aspect-[14/11] rounded-t-[120px] sm:rounded-t-[180px] rounded-b-3xl bg-gradient-to-b from-[#F5ECE2] via-[#EFE6DA] to-[#E6D7C7] border border-[#D9CFBF]/60 shadow-sm flex items-center justify-center p-6 sm:p-8 pb-4 overflow-visible">
               {/* Floating Badge 1: Quality / Trust Rating */}
-              <div className="absolute -top-3 sm:-top-4 left-2 sm:-left-3 bg-[#FAF9F5]/95 backdrop-blur-md border border-[#D9CFBF] shadow-md rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-2.5 z-10 transition-transform hover:scale-105 select-none">
+              <div data-drift="-50" className="absolute -top-3 sm:-top-4 left-2 sm:-left-3 bg-[#FAF9F5]/95 backdrop-blur-md border border-[#D9CFBF] shadow-md rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-2.5 z-10 transition-transform hover:scale-105 select-none">
                 <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#5F252D]/10 flex items-center justify-center text-[#5F252D]">
                   <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#5F252D] text-[#5F252D]" />
                 </div>
@@ -126,7 +126,7 @@ export function HeroSection() {
               </div>
 
               {/* Floating Badge 2: Authentic Bharani Jar Food Cue */}
-              <div className="absolute -bottom-3 sm:-bottom-4 right-1 sm:-right-3 bg-[#FAF9F5]/95 backdrop-blur-md border border-[#D9CFBF] shadow-md rounded-2xl p-2 sm:p-2.5 pr-3 sm:pr-4 flex items-center gap-2.5 sm:gap-3 z-10 transition-transform hover:scale-105 select-none">
+              <div data-drift="60" className="absolute -bottom-3 sm:-bottom-4 right-1 sm:-right-3 bg-[#FAF9F5]/95 backdrop-blur-md border border-[#D9CFBF] shadow-md rounded-2xl p-2 sm:p-2.5 pr-3 sm:pr-4 flex items-center gap-2.5 sm:gap-3 z-10 transition-transform hover:scale-105 select-none">
                 <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden border border-[#D9CFBF]/90 bg-[#FAF9F5] flex-shrink-0 shadow-sm">
                   <img
                     src="/bharani.jpg"
@@ -162,7 +162,7 @@ export function HeroSection() {
         {/* Three Cultural Story Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
           {/* Card 1 */}
-          <div className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col justify-between gap-6 hover:shadow-md transition-smooth">
+          <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col justify-between gap-6 hover:shadow-md transition-smooth">
             <div className="h-44 rounded-xl bg-gradient-to-br from-[#EADCD8] to-[#E9DFCE] border border-[#D9CFBF]/60 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
               <Sparkles className="w-6 h-6 text-[#5F252D] mb-2 opacity-80" />
               <span className="font-serif-brand text-xl text-[#5F252D]">
@@ -188,7 +188,7 @@ export function HeroSection() {
           </div>
 
           {/* Card 2 */}
-          <div className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col justify-between gap-6 hover:shadow-md transition-smooth">
+          <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col justify-between gap-6 hover:shadow-md transition-smooth">
             <div className="h-44 rounded-xl bg-gradient-to-br from-[#E9DFCE] to-[#D9CFBF] border border-[#D9CFBF]/60 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
               <div className="w-12 h-12 rounded-full bg-[#5F252D]/10 flex items-center justify-center mb-2">
                 <Sun className="w-6 h-6 text-[#764D30]" />
@@ -216,7 +216,7 @@ export function HeroSection() {
           </div>
 
           {/* Card 3 */}
-          <div className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col justify-between gap-6 hover:shadow-md transition-smooth">
+          <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col justify-between gap-6 hover:shadow-md transition-smooth">
             <div className="h-44 rounded-xl bg-gradient-to-br from-[#EDE5D6] to-[#EADCD8] border border-[#D9CFBF]/60 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
               <div className="w-12 h-12 rounded-full bg-[#506D41]/20 flex items-center justify-center mb-2">
                 <Leaf className="w-6 h-6 text-[#506D41]" />
