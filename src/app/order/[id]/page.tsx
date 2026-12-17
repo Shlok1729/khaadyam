@@ -93,7 +93,7 @@ export default async function OrderPage({ params }: PageProps<"/order/[id]">) {
         {order.payment_status === "paid" && order.paid_at && <><br />{PAYMENT[order.channel]}, {time(order.paid_at)}.</>}
       </p>
       <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <OrderAgain items={order.items.map(({ productId, quantity }) => ({ productId, quantity }))} />
+        <OrderAgain items={order.items} />
         {confirmed && <PrintButton />}
       </div>
       <div className="flex flex-col gap-4 text-sm print:hidden">

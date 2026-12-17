@@ -136,12 +136,13 @@ export async function saveAddress(form: FormData): Promise<Result> {
   });
 }
 
-export async function deleteAddress(form: FormData) {
+export async function deleteAddress(form: FormData): Promise<Result> {
   const user = await requireUser();
   await query("DELETE FROM addresses WHERE id = $1 AND user_id = $2", [text(form.get("id"), 64), user.id]);
   const [first] = await getAddresses(user.id);
   if (first && !first.is_default) await query("UPDATE addresses SET is_default = true WHERE id = $1", [first.id]);
   revalidatePath("/account/addresses");
+  return { ok: "Address deleted." };
 }
 
 export async function makeDefaultAddress(form: FormData) {

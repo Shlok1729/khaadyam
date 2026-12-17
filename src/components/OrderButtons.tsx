@@ -1,32 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { secondary } from "@/components/ActionForm";
+import { quiet } from "@/app/account/ui";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 
 /** Puts everything that is still sold back on the plate, at today's prices. */
-export function OrderAgain({ items }: { items: { productId: string; quantity: number }[] }) {
-  const { catalog, addToPlate } = useKhaadyam();
-  const [message, setMessage] = useState("");
+export function OrderAgain({ items }: { items: { productId: string; title: string; quantity: number }[] }) {
+  const { catalog, addToPlate, lang } = useKhaadyam();
+  const [missing, setMissing] = useState<string[]>([]);
+  const kn = lang === "kn";
   return (
     <>
-      <button type="button" className={secondary} onClick={() => {
-        let missing = 0;
-        for (const { productId, quantity } of items) {
+      <button type="button" className={quiet} onClick={() => {
+        const gone: string[] = [];
+        for (const { productId, title, quantity } of items) {
           const product = catalog.getProduct(productId);
           if (product && !product.soldOut) addToPlate(product, product.variants[0], quantity);
-          else missing++;
+          else gone.push((kn && product?.kannadaTitle) || title);
         }
-        setMessage(missing ? `${missing} ${missing === 1 ? "item is" : "items are"} not available right now.` : "");
+        setMissing(gone);
       }}>
-        Order again
+        {kn ? "ಮತ್ತೆ ಆರ್ಡರ್ ಮಾಡಿ" : "Order again"}
       </button>
-      {message && <span role="status" className="text-xs text-[#B45431]">{message}</span>}
+      {missing.length > 0 && <span role="status" className="text-base text-[#7A1F14] max-w-60">{kn ? `ಈಗ ಸಿಗುತ್ತಿಲ್ಲ: ${missing.join(", ")}` : `Not available now: ${missing.join(", ")}`}</span>}
     </>
   );
 }
 
 export const PrintButton = () => (
-  <button type="button" className={`${secondary} print:hidden`} onClick={() => window.print()}>Print receipt</button>
+  <button type="button" className={`${quiet} print:hidden`} onClick={() => window.print()}>Print receipt</button>
 );
-

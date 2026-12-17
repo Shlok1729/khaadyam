@@ -17,7 +17,7 @@ export function Field({ label, hint, ...props }: { label: string; hint?: string 
 }
 
 /** A form for a server action. It shows the reply and keeps what was typed if there is a problem. */
-export function ActionForm({ action, children, confirm, translate = (reply) => reply, once, className = "flex flex-col gap-4" }: {
+export function ActionForm({ action, children, confirm, translate = (reply) => reply, once, onDone, className = "flex flex-col gap-4" }: {
   action: (form: FormData) => Promise<{ error?: string; ok?: string }>;
   children: React.ReactNode;
   /** Asked before sending. */
@@ -26,6 +26,8 @@ export function ActionForm({ action, children, confirm, translate = (reply) => r
   translate?: (reply: string) => string;
   /** Leaves only the reply once it has worked. */
   once?: boolean;
+  /** Called once it has worked. */
+  onDone?: (form: HTMLFormElement) => void;
   className?: string;
 }) {
   const [result, setResult] = useState<{ error?: string; ok?: string }>({});
@@ -38,11 +40,15 @@ export function ActionForm({ action, children, confirm, translate = (reply) => r
       onSubmit={(event) => {
         event.preventDefault();
         if (confirm && !window.confirm(confirm)) return;
-        const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+        const element = event.currentTarget;
+        const form = new FormData(element, (event.nativeEvent as SubmitEvent).submitter);
         startTransition(async () => {
           setResult({});
           const reply = await action(form);
-          startTransition(() => setResult(reply ?? {}));
+          startTransition(() => {
+            setResult(reply ?? {});
+            if (reply?.ok) onDone?.(element);
+          });
         });
       }}
     >

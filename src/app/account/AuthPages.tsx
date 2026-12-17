@@ -1,26 +1,13 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import React, { useState } from "react";
+import React from "react";
 import { choosePassword, forgotPassword, logIn, signUp } from "@/app/account/actions";
+import { Field, link, submit, useWords } from "@/app/account/ui";
 import { ActionForm } from "@/components/ActionForm";
 import { Sitting } from "@/components/StoryWheel";
 import { Border, Doorway, Jars, line, Standing } from "@/components/WallArt";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-
-const REPLIES_KN: Record<string, string> = {
-  "Too many attempts. Please try again in 15 minutes.": "ತುಂಬಾ ಸಲ ಪ್ರಯತ್ನಿಸಿದ್ದೀರಿ. 15 ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-  "Enter your name.": "ನಿಮ್ಮ ಹೆಸರು ಬರೆಯಿರಿ.",
-  "Enter a valid email address.": "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಬರೆಯಿರಿ.",
-  "Enter a valid 10-digit Indian mobile number.": "ಸರಿಯಾದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಬರೆಯಿರಿ.",
-  "Use at least 8 characters for the password.": "ಪಾಸ್‌ವರ್ಡ್‌ನಲ್ಲಿ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಲಿ.",
-  "This password is too long.": "ಈ ಪಾಸ್‌ವರ್ಡ್ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ.",
-  "There is already an account with this email. Log in instead.": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಲಾಗಿನ್ ಮಾಡಿ.",
-  "That email or password is not right.": "ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಿಲ್ಲ.",
-  "If there is an account with this email, a link is on its way. It works for one hour.": "ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಖಾತೆ ಇದ್ದರೆ, ಒಂದು ಲಿಂಕ್ ಬರುತ್ತಿದೆ. ಅದು ಒಂದು ಗಂಟೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
-  "This link has expired or was already used. Ask for a new one.": "ಈ ಲಿಂಕ್‌ನ ಸಮಯ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ. ಹೊಸದನ್ನು ಕೇಳಿ.",
-};
 
 const Plate = ({ x, full }: { x: number; full?: boolean }) => (
   <g transform={`translate(${x} -3)`} fill={full ? "currentColor" : "#FFCF70"}><ellipse rx="19" ry="4.5" />{full && <path d="M-9-4A9 8 0 0 1 9-4Z" />}</g>
@@ -81,40 +68,6 @@ function AuthPage({ scene, title, text, children }: { scene: keyof typeof SCENES
       </div>
     </main>
   );
-}
-
-const box = "w-full h-14 px-4 rounded-xl bg-white border border-[#B9AB97] text-base focus:outline-2 outline-[#5F252D]";
-const submit = "mt-1 h-14 rounded-full bg-[#5F252D] hover:bg-[#461920] disabled:opacity-60 disabled:cursor-wait text-[#FFF6E4] text-base font-semibold transition-smooth cursor-pointer";
-const link = "text-[#5F252D] font-medium underline underline-offset-4 decoration-[#5F252D]/35 hover:decoration-[#5F252D]";
-
-function Field({ label, hint, aside, ...props }: { label: string; hint?: string; aside?: React.ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
-  const kn = useKhaadyam().lang === "kn";
-  const [shown, setShown] = useState(false);
-  const secret = props.type === "password";
-  const hintId = hint && `${props.name}-hint`;
-  return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-4 text-base">
-        <label htmlFor={props.name} className="font-medium">{label}</label>
-        {aside}
-      </div>
-      <div className="relative">
-        <input {...props} id={props.name} required aria-describedby={hintId} type={secret && shown ? "text" : props.type} className={`${box} ${secret ? "pr-14" : ""}`} />
-        {secret && (
-          <button type="button" aria-pressed={shown} aria-label={kn ? "ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ" : "Show password"} onClick={() => setShown(!shown)} className="absolute right-1.5 top-1.5 w-11 h-11 flex items-center justify-center text-[#5A5048] hover:text-[#5F252D] cursor-pointer">
-            {shown ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-          </button>
-        )}
-      </div>
-      {hint && <p id={hintId} className="mt-1.5 text-sm text-[#5A5048]">{hint}</p>}
-    </div>
-  );
-}
-
-/** The words for these pages, and a way to show the server's replies in the chosen language. */
-function useWords() {
-  const kn = useKhaadyam().lang === "kn";
-  return { kn, t: (english: string, kannada: string) => (kn ? kannada : english), translate: (reply: string) => (kn && REPLIES_KN[reply]) || reply };
 }
 
 const withNext = (path: string, next: string) => (next === "/account" ? path : `${path}?next=${encodeURIComponent(next)}`);

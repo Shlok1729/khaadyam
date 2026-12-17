@@ -21,7 +21,7 @@ export interface Address extends Record<string, unknown> {
 
 const COOKIE = "khaadyam_session";
 const SESSION_DAYS = 30;
-const MAX_ADDRESSES = 10;
+export const MAX_ADDRESSES = 10;
 export const MIN_PASSWORD = 8;
 
 // Only hashes of tokens are stored, so a leaked database cannot be used to sign in.
