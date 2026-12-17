@@ -7,19 +7,19 @@ import { useKhaadyam } from "@/context/KhaadyamContext";
 
 const CARDS = [
   {
-    scene: "meal", wall: "#8A3A22",
+    scene: "meal",
     title: "Served like home", titleKn: "ಮನೆಯಂತೆಯೇ ಬಡಿಸುವ ರುಚಿ",
     text: "Hot steamed rice, melting ghee, and freshly toasted Niger Seed Chatnipudi served by Amma.",
     textKn: "ಬಿಸಿ ಅನ್ನ, ಕರಗುವ ತುಪ್ಪ ಮತ್ತು ಸುವಾಸನೆಯ ಗುರೆಳ್ಳು ಚಟ್ನಿ ಪುಡಿ.",
   },
   {
-    scene: "sun", wall: "#A65A1F",
+    scene: "sun",
     title: "Davangere soil", titleKn: "ದಾವಣಗೆರೆಯ ಮಣ್ಣಿನ ಸುವಾಸನೆ",
     text: "Zero industrial mills. Spices roasted on iron kadhais and ground on stone chakki for aroma.",
     textKn: "ಕಬ್ಬಿಣದ ಬಾಣಲೆಯಲ್ಲಿ ಹದವಾಗಿ ಹುರಿದು, ಬೀಸುವ ಕಲ್ಲಿನಲ್ಲಿ ಅರೆದ ಅಸಲಿ ಪುಡಿಗಳು.",
   },
   {
-    scene: "jars", wall: "#4E5B34",
+    scene: "jars",
     title: "Never an empty jar", titleKn: "ಖಾಲಿಯಾಗದ ಭರಣಿ",
     text: "Choose 6, 9 or 12 months. Freshly ground pantry staples delivered straight to your kitchen every month.",
     textKn: "೬, ೯ ಅಥವಾ ೧೨ ತಿಂಗಳು ಆರಿಸಿ. ನಿಮ್ಮ ಅಡುಗೆಮನೆಗೆ ಪ್ರತಿ ತಿಂಗಳು ನೇರವಾಗಿ ತಲುಪುತ್ತದೆ.",
@@ -42,7 +42,7 @@ export function HeroSection() {
 
   return (
     <>
-      <section className="wall wall-night relative overflow-hidden text-[#FFF6E4] lg:min-h-[calc(100svh-7.25rem)] flex flex-col" style={{ "--wall": "#64230F" } as React.CSSProperties}>
+      <section className="wall wall-night relative overflow-hidden text-[#FFF6E4] lg:min-h-[calc(100svh-7.25rem)] flex flex-col" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.15 } as React.CSSProperties}>
         <Sun className="wall-turn absolute w-[34rem] lg:w-[46rem] -left-56 -top-64 lg:-left-72 lg:-top-80 opacity-[0.06]" />
 
         <div className="relative flex-1 w-full max-w-7xl mx-auto px-4 md:px-8 pt-10 lg:pt-6 grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-12 items-center">
@@ -60,7 +60,7 @@ export function HeroSection() {
                 : "Recipes passed from hand to hand in Davangere. Freshly ground powders, bharani-matured pickles, and whole curated plates sent fresh to your doorstep every month."}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
-              <button type="button" onClick={() => open("meal")} className="group bg-[#FFCF70] hover:bg-[#FFDD95] text-[#6B2414] px-7 py-4 rounded-full text-base font-semibold transition-smooth cursor-pointer flex items-center justify-center gap-2">
+              <button type="button" onClick={() => open("meal")} className="group bg-[#FFCF70] hover:bg-[#FFDD95] text-[#4A1820] px-7 py-4 rounded-full text-base font-semibold transition-smooth cursor-pointer flex items-center justify-center gap-2">
                 {kn ? "ಇಡೀ ತಟ್ಟೆ ಬಡಿಸಿ" : "Serve me a whole meal"}
                 <ArrowDown className="w-4 h-4 transition-transform group-hover:translate-y-1" />
               </button>
@@ -96,8 +96,8 @@ export function HeroSection() {
       <section className="w-full px-4 md:px-8 py-16 md:py-24">
         <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-10 md:gap-8">
           {CARDS.map((card) => (
-            <article key={card.scene} data-reveal className="flex flex-col gap-4">
-              <WallScene scene={card.scene} wall={card.wall} />
+            <article key={card.scene} data-reveal className="flex flex-col gap-4" style={{ "--grain": 0.26, "--shade": 0.15 } as React.CSSProperties}>
+              <WallScene scene={card.scene} wall="#7C2F37" />
               <div>
                 <h3 className={`text-2xl text-[#1D1A17] ${kn ? "font-kannada" : "font-serif-brand"}`}>{kn ? card.titleKn : card.title}</h3>
                 <p className="text-sm md:text-base text-[#5A5048] mt-1.5 leading-relaxed">{kn ? card.textKn : card.text}</p>

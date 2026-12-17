@@ -12,7 +12,7 @@ export function Footer() {
   const { lang } = useKhaadyam();
 
   return (
-    <footer className="print:hidden w-full bg-[#5F252D] text-[#F4EFE6] px-6 md:px-12 pt-16 pb-12 border-t border-[#76303B]">
+    <footer data-tone="dark" className="print:hidden w-full bg-[#5F252D] text-[#F4EFE6] px-6 md:px-12 pt-16 pb-12 border-t border-[#76303B]">
       <div className="max-w-7xl mx-auto flex flex-col justify-between gap-14">
         {/* Main Footer Directory Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10">

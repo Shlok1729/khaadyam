@@ -41,7 +41,7 @@ body {
 }
 
 .font-handwriting {
-  font-family: var(--font-handwriting), "Caveat", "Snell Roundhand", "Apple Chancery", "Dancing Script", cursive;
+  font-family: var(--font-handwriting), "Caveat", var(--font-kannada), cursive;
 }
 
 /* Custom smooth transitions */
@@ -63,6 +63,40 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #B6A995;
+}
+
+/* The menu bar has two looks. The colours fade here, on the bar itself, and everything inside follows. */
+@property --nav-bg { syntax: "<color>"; inherits: true; initial-value: #F4EFE6; }
+@property --nav-ink { syntax: "<color>"; inherits: true; initial-value: #1D1A17; }
+@property --nav-soft { syntax: "<color>"; inherits: true; initial-value: #5A5048; }
+@property --nav-accent { syntax: "<color>"; inherits: true; initial-value: #5F252D; }
+@property --nav-on { syntax: "<color>"; inherits: true; initial-value: #F4EFE6; }
+@property --nav-line { syntax: "<color>"; inherits: true; initial-value: #D9CFBF; }
+.nav {
+  --nav-bg: rgb(244 239 230 / 0.95);
+  --nav-ink: #1D1A17;
+  --nav-soft: #5A5048;
+  --nav-accent: #5F252D;
+  --nav-on: #F4EFE6;
+  --nav-line: rgb(217 207 191 / 0.7);
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+  border-color: var(--nav-line);
+  transition: --nav-bg 400ms, --nav-ink 400ms, --nav-soft 400ms, --nav-accent 400ms, --nav-on 400ms, --nav-line 400ms;
+}
+.nav-dark {
+  --nav-bg: #5F252D;
+  --nav-ink: #FFF6E4;
+  --nav-soft: #EAD3C2;
+  --nav-accent: #FFCF70;
+  --nav-on: #4A1820;
+  --nav-line: rgb(255 246 228 / 0.16);
+}
+.nav-logo {
+  transition: filter 400ms, scale 300ms;
+}
+.nav-dark .nav-logo {
+  filter: brightness(0) invert(1);
 }
 
 /* Scroll effects. See src/components/ScrollEffects.tsx */
@@ -94,20 +128,20 @@ section[id] {
   scroll-margin-top: 2.5rem;
 }
 
-/* A red earth wall. Set --wall for the colour; the grain lies over the paint, so lift words above it. */
+/* A painted earth wall. Set --wall for the colour; the grain lies over the paint, so lift words above it. */
 .wall {
   position: relative;
   background: radial-gradient(120% 90% at 30% 20%, rgb(255 190 120 / 0.2), transparent 60%),
-    radial-gradient(100% 100% at 85% 100%, rgb(40 5 0 / 0.35), transparent 65%), var(--wall);
+    radial-gradient(100% 100% at 85% 100%, rgb(40 5 0 / var(--shade, 0.35)), transparent 65%), var(--wall);
 }
 .wall-night {
-  background: radial-gradient(60% 75% at 76% 42%, rgb(255 140 60 / 0.3), transparent 70%),
-    linear-gradient(90deg, rgb(28 6 0 / 0.5), transparent 62%), var(--wall);
+  background: radial-gradient(60% 80% at 76% 42%, rgb(255 165 90 / 0.34), transparent 72%),
+    linear-gradient(90deg, rgb(50 8 12 / 0.24), transparent 62%), var(--wall);
 }
 @media (max-width: 63.99rem) {
   .wall-night {
-    background: radial-gradient(90% 30% at 50% 68%, rgb(255 140 60 / 0.28), transparent 75%),
-      linear-gradient(rgb(28 6 0 / 0.5), transparent 60%), var(--wall);
+    background: radial-gradient(90% 32% at 50% 68%, rgb(255 165 90 / 0.32), transparent 75%),
+      linear-gradient(rgb(50 8 12 / 0.24), transparent 60%), var(--wall);
   }
 }
 .wall::after {
@@ -180,5 +214,29 @@ section[id] {
   from {
     opacity: 0;
     transform: translateY(-14px) scale(1.18);
+  }
+}
+
+/* The gift post card: a stamp with torn edges, and the mark that lands on it. */
+.stamp {
+  mask-image: linear-gradient(#000, #000), radial-gradient(circle, transparent 3.4px, #000 3.9px);
+  mask-size: calc(100% - 8px) calc(100% - 8px), 12px 12px;
+  mask-position: center, -6px -6px;
+  mask-repeat: no-repeat, repeat;
+}
+.postmark {
+  opacity: 0.82;
+  mix-blend-mode: multiply;
+  transform: rotate(-11deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .postmark {
+    animation: postmark 320ms cubic-bezier(0.5, 0, 0.9, 0.4) backwards;
+  }
+}
+@keyframes postmark {
+  from {
+    opacity: 0;
+    transform: rotate(-20deg) scale(1.9);
   }
 }

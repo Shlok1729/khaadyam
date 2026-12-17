@@ -10,9 +10,6 @@ import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { FOOD_FAMILIES } from "@/data/catalog";
 
-// The wall behind each meal, in the order the meals are listed.
-const WALLS = ["#3F4B28", "#64230F", "#4A2A18", "#5B1F2A", "#2F4540", "#6E3418"];
-
 export function ShopSection() {
   const { shopDoor, setShopDoor, catalog, lang } = useKhaadyam();
   const [familyId, setFamilyId] = useState(FOOD_FAMILIES[0].id);
@@ -73,8 +70,7 @@ function Meals({ onAdded }: { onAdded: (message: string) => void }) {
   const { addMealToPlate, isSoldOut, catalog, lang, setActiveProductModal } = useKhaadyam();
   const [mealId, setMealId] = useState(catalog.meals[0]?.id);
   const kn = lang === "kn";
-  const index = Math.max(0, catalog.meals.findIndex((m) => m.id === mealId));
-  const meal = catalog.meals[index];
+  const meal = catalog.meals.find((m) => m.id === mealId) ?? catalog.meals[0];
   if (!meal) return null;
 
   const products = meal.includedProductIds.map((id) => catalog.getProduct(id)!);
@@ -112,7 +108,7 @@ function Meals({ onAdded }: { onAdded: (message: string) => void }) {
           })}
         </div>
 
-        <div className="wall rounded-3xl overflow-hidden text-[#FFF6E4] transition-[background-color] p-5 pt-8 md:p-10 flex flex-col gap-7 md:gap-9" style={{ "--wall": WALLS[index % WALLS.length] } as React.CSSProperties}>
+        <div className="wall rounded-3xl overflow-hidden text-[#FFF6E4] p-5 pt-8 md:p-10 flex flex-col gap-7 md:gap-9" style={{ "--wall": "#742C35", "--grain": 0.26, "--shade": 0.18 } as React.CSSProperties}>
           <ServingPlate
             key={meal.id}
             products={products}
@@ -142,7 +138,7 @@ function Meals({ onAdded }: { onAdded: (message: string) => void }) {
                 addMealToPlate(meal);
                 onAdded(kn ? `${meal.kannadaTitle} ತಟ್ಟೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!` : `Added ${meal.title} to your plate`);
               }}
-              className="self-stretch sm:self-start h-14 px-8 rounded-full bg-[#FFCF70] hover:bg-[#FFDD95] disabled:bg-[#D9CFBF] disabled:cursor-not-allowed text-[#4A1A0C] text-base font-semibold transition-smooth cursor-pointer"
+              className="self-stretch sm:self-start h-14 px-8 rounded-full bg-[#FFCF70] hover:bg-[#FFDD95] disabled:bg-[#D9CFBF] disabled:cursor-not-allowed text-[#4A1820] text-base font-semibold transition-smooth cursor-pointer"
             >
               {soldOut ? (kn ? "ಕೆಲವು ಪದಾರ್ಥ ಖಾಲಿಯಾಗಿದೆ" : "Some items are sold out") : kn ? `ಈ ತಟ್ಟೆ ಬಡಿಸಿ · ₹${meal.price}` : `Serve this plate · ₹${meal.price}`}
             </button>

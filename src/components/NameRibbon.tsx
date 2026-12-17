@@ -30,7 +30,7 @@ export function NameRibbon() {
 
   const row = "absolute left-0 flex items-center gap-5 md:gap-10 w-max whitespace-nowrap will-change-transform -translate-y-1/2 [text-shadow:0_2px_10px_rgb(8_24_4/0.75)]";
   return (
-    <div ref={band} aria-hidden className="relative overflow-hidden bg-[#FAF9F5] h-[17rem] md:h-[29rem] select-none">
+    <div ref={band} aria-hidden className="relative overflow-hidden bg-[linear-gradient(#FAF9F5_50%,#EFE5D6_50%)] h-[17rem] md:h-[29rem] select-none">
       <div className="absolute inset-x-0 top-2 bottom-6 md:top-3 md:bottom-9 bg-[url(/thali/leaf.webp)] bg-repeat-x bg-[length:auto_100%] drop-shadow-[0_8px_9px_rgba(30,40,10,0.35)]" />
       <div className={`${row} top-[26.5%] font-serif-brand text-[2.6rem] md:text-7xl text-[#FFF6E4]`} style={{ transform: "translateX(calc(var(--slide, 0px) * -1))" }}>
         {products.slice(0, 11).map((p) => (

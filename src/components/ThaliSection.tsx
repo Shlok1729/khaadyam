@@ -38,8 +38,8 @@ export function ThaliSection() {
   const words = "[grid-area:1/1] flex flex-col gap-3 md:gap-5 transition-[opacity,translate] duration-500 motion-reduce:transition-none";
 
   return (
-    <section ref={section} className="relative h-[330svh] motion-reduce:h-auto bg-[#3A1218] text-[#F4EFE6]">
-      <div className="sticky top-20 h-[calc(100svh-5rem)] motion-reduce:static motion-reduce:h-auto motion-reduce:py-16 overflow-hidden bg-[radial-gradient(75%_75%_at_50%_30%,#6E2A30,transparent)] lg:bg-[radial-gradient(60%_85%_at_27%_45%,#6E2A30,transparent)]">
+    <section ref={section} data-tone="dark" className="relative h-[330svh] motion-reduce:h-auto bg-[#5F252D] text-[#F4EFE6]">
+      <div className="sticky top-20 h-[calc(100svh-5rem)] motion-reduce:static motion-reduce:h-auto motion-reduce:py-16 overflow-hidden bg-[radial-gradient(75%_75%_at_50%_30%,#8A3A42,transparent)] lg:bg-[radial-gradient(60%_85%_at_27%_45%,#8A3A42,transparent)]">
         <div className="max-w-7xl mx-auto h-full px-4 md:px-8 flex flex-col lg:grid lg:grid-cols-2 justify-center items-center gap-8 lg:gap-16">
           {/* The bowls travel around the plate but each stays upright, so light and shadow always fall the same way.
               --face is the side the newest bowl stops at: beside the words, or above them on a phone. */}
@@ -65,7 +65,7 @@ export function ThaliSection() {
             {FOOD_FAMILIES.map((family, index) => (
               <div key={family.id} aria-hidden={index !== stage - 1} className={`${words} ${index === stage - 1 ? "" : `opacity-0 ${index < stage - 1 ? "-translate-y-8" : "translate-y-8"}`}`}>
                 <h2 className={`text-4xl sm:text-5xl lg:text-7xl ${kn ? "font-kannada leading-tight" : "font-serif-brand"}`}>{kn ? family.kannadaName : family.name}</h2>
-                <p className={`text-xl lg:text-3xl text-[#E3C588] ${kn ? "font-serif-brand" : "font-kannada"}`}>{kn ? family.name : family.kannadaName}</p>
+                <p className={`text-xl lg:text-3xl text-[#FFCF70] ${kn ? "font-serif-brand" : "font-kannada"}`}>{kn ? family.name : family.kannadaName}</p>
                 <p className="text-base lg:text-lg text-[#F4EFE6]/90 max-w-md mx-auto lg:mx-0">{kn ? family.kannadaDescription : family.description}</p>
               </div>
             ))}
@@ -73,10 +73,10 @@ export function ThaliSection() {
               <h2 className={`text-4xl sm:text-5xl lg:text-7xl ${kn ? "font-kannada leading-tight" : "font-serif-brand"}`}>{kn ? "ಊಟ ರೆಡಿ. ಬನ್ನಿ." : "The plate is ready."}</h2>
               <p className="text-base lg:text-lg text-[#F4EFE6]/90 max-w-md">{kn ? "ಇಡೀ ತಟ್ಟೆ ಆರಿಸಿ, ಅಥವಾ ಒಂದೊಂದಾಗಿ ತುಂಬಿಸಿ." : "Take a whole meal, or fill it one jar at a time."}</p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
-                <button type="button" onClick={() => open("meal")} className="bg-[#E3C588] hover:bg-[#F3DDA4] text-[#3A1217] px-6 py-3 rounded-full text-sm font-semibold transition-smooth cursor-pointer flex items-center gap-2">
+                <button type="button" onClick={() => open("meal")} className="bg-[#FFCF70] hover:bg-[#FFDD95] text-[#4A1820] px-6 py-3 rounded-full text-sm font-semibold transition-smooth cursor-pointer flex items-center gap-2">
                   {kn ? "ಇಡೀ ತಟ್ಟೆ ಬಡಿಸಿ" : "Serve me a whole meal"} <ArrowDown className="w-4 h-4" />
                 </button>
-                <button type="button" onClick={() => open("category")} className="border border-[#E3C588] text-[#E3C588] hover:bg-[#E3C588]/15 px-6 py-3 rounded-full text-sm font-semibold transition-smooth cursor-pointer">
+                <button type="button" onClick={() => open("category")} className="border border-[#FFCF70] text-[#FFCF70] hover:bg-[#FFCF70]/15 px-6 py-3 rounded-full text-sm font-semibold transition-smooth cursor-pointer">
                   {kn ? "೮ ವಿಭಾಗಗಳನ್ನು ನೋಡಿ" : "See the 8 families"}
                 </button>
               </div>

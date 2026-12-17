@@ -1,518 +1,233 @@
 "use client";
 
-import React, { useState } from "react";
-import { ProductPhoto } from "@/components/ProductPhoto";
+import React, { useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { bowlPicture, seat } from "@/components/ServingPlate";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { Product } from "@/data/catalog";
-import { Heart, Send, Check, Package, Sparkles } from "lucide-react";
 
+const PROMISES = [
+  ["Written by hand", "Our kitchen team copies your words onto the card in real ink.", "ಕೈಬರಹದ ಕಾರ್ಡ್", "ನಿಮ್ಮ ಮಾತುಗಳನ್ನು ನಮ್ಮ ಅಡುಗೆಮನೆಯವರೇ ಶಾಯಿಯಲ್ಲಿ ಬರೆಯುತ್ತಾರೆ."],
+  ["No price inside", "The bill comes to you, never in the box.", "ಒಳಗೆ ಬೆಲೆ ಇರುವುದಿಲ್ಲ", "ಬಿಲ್ ನಿಮಗೆ ಮಾತ್ರ ಬರುತ್ತದೆ, ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಇರುವುದಿಲ್ಲ."],
+  ["Sealed for the journey", "Each item is packed airtight in its own pouch.", "ಪ್ರಯಾಣಕ್ಕೆ ಸೀಲ್", "ಪ್ರತಿ ಪದಾರ್ಥವೂ ಗಾಳಿಯಾಡದ ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ."],
+];
+const NOTE_LIMIT = 200;
+const ALSO = " | Also: "; // keeps what the customer had already written for the box
+
+/** Choose a meal for the basket, then write on the post card that goes with it. */
 export function GiftTableSection() {
-  const { addMealToPlate, setBoxNote, isSoldOut, catalog, lang } = useKhaadyam();
-
-  const meals = catalog.meals.slice(0, 4);
+  const { addMealToPlate, boxNote, setBoxNote, plateItems, isSoldOut, catalog, lang } = useKhaadyam();
+  const kn = lang === "kn";
+  const serif = kn ? "font-kannada" : "font-serif-brand";
+  const card = useRef<HTMLFormElement>(null);
   const [mealId, setMealId] = useState("festival-table");
-  const selectedMeal = meals.find((m) => m.id === mealId) ?? meals[0];
-  const [recipientName, setRecipientName] = useState("");
-  const [giftNote, setGiftNote] = useState("");
-  const [senderName, setSenderName] = useState("");
-  const [recipientCity, setRecipientCity] = useState("");
-  const [sentSuccess, setSentSuccess] = useState(false);
+  const [to, setTo] = useState("");
+  const [town, setTown] = useState("");
+  const [note, setNote] = useState("");
+  const [from, setFrom] = useState("");
+  const [addedMeal, setAddedMeal] = useState("");
+  const [postmark, setPostmark] = useState(""); // the day it was posted, until the card changes
   const [error, setError] = useState("");
 
-  if (!selectedMeal) return null;
+  const meals = catalog.meals.slice(0, 4);
+  const meal = meals.find((m) => m.id === mealId) ?? meals[0];
+  if (!meal) return null;
+  const items = meal.includedProductIds.map(catalog.getProduct).filter((p): p is Product => Boolean(p));
+  const soldOut = meal.includedProductIds.some(isSoldOut);
+  const inPlate = addedMeal === meal.id && items.every((item) => plateItems.some((line) => line.product.id === item.id));
 
-  // Resolve included products for selected meal plate
-  const includedProducts: Product[] = selectedMeal.includedProductIds
-    .map(catalog.getProduct)
-    .filter((p): p is Product => Boolean(p));
-
-  const handleSendGift = () => {
-    if (!recipientName.trim() || !senderName.trim() || !giftNote.trim()) {
-      setError(lang === "kn" ? "ಸಂದೇಶ ಮತ್ತು ಎರಡೂ ಹೆಸರುಗಳನ್ನು ಬರೆಯಿರಿ." : "Please write a note and fill in both names.");
-      return;
-    }
-    if (selectedMeal.includedProductIds.some(isSoldOut)) {
-      setError(lang === "kn" ? "ಈ ಪೆಟ್ಟಿಗೆಯ ಕೆಲವು ಪದಾರ್ಥ ಖಾಲಿಯಾಗಿದೆ." : "Something in this box is sold out. Please choose another.");
-      return;
-    }
+  const write = (set: (value: string) => void) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    set(event.target.value);
+    setPostmark("");
     setError("");
-    setBoxNote(
-      `GIFT (${selectedMeal.title}) | To: ${recipientName.trim()}${recipientCity.trim() ? `, ${recipientCity.trim()}` : ""} | Note: ${giftNote.trim()} | From: ${senderName.trim()}`
-    );
-    addMealToPlate(selectedMeal);
-    setSentSuccess(true);
-    setTimeout(() => setSentSuccess(false), 3500);
   };
 
+  const post = (event: React.FormEvent) => {
+    event.preventDefault();
+    const empty = [["to", to], ["note", note], ["from", from]].find(([, value]) => !value.trim());
+    if (empty) {
+      setError(kn ? "ಸಂದೇಶ ಮತ್ತು ಎರಡೂ ಹೆಸರುಗಳನ್ನು ಬರೆಯಿರಿ." : "Please write a message and both names.");
+      card.current?.querySelector<HTMLElement>(`[name="${empty[0]}"]`)?.focus();
+      return;
+    }
+    const line = (text: string) => text.trim().replace(/\s+/g, " ");
+    const also = boxNote.startsWith("GIFT (") ? boxNote.split(ALSO)[1] : boxNote;
+    setBoxNote(`GIFT (${meal.title}) | To: ${line(to)}${town.trim() ? `, ${line(town)}` : ""} | Note: ${line(note)} | From: ${line(from)}${also ? ALSO + also : ""}`.slice(0, 500));
+    setPostmark(new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }).toUpperCase());
+    if (inPlate) return;
+    setAddedMeal(meal.id);
+    // Let the postmark land before the plate opens over the card.
+    setTimeout(() => addMealToPlate(meal), 1000);
+  };
+
+  const ink = "font-handwriting text-[#1E3A8A] bg-transparent focus:outline-hidden placeholder:text-[#1E3A8A]/65";
+  const addressLine = `${ink} w-full h-12 text-[1.7rem] border-b border-[#7E2F1D]/45 focus:border-[#1E3A8A]`;
+  const left = NOTE_LIMIT - note.length;
+
   return (
-    <div id="gift" className="w-full scroll-mt-20">
-      <section className="w-full py-16 md:py-24 px-4 md:px-8 text-[#1D1A17] border-b border-[#D9CFBF]/70">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-        {/* Left Column: Context, Visual Box Selector & Note Form */}
-        <div className="lg:col-span-7 flex flex-col justify-between gap-6">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#5F252D] uppercase tracking-wider">
-              <Heart className="w-4 h-4 fill-current text-[#5F252D]" />
-              <span>{lang === "kn" ? "ಬಡಿಸಿ ಕಳಿಸಿ · ದೂರದಲ್ಲಿರುವ ಆಪ್ತರಿಗೆ" : "Gift a Basket · For someone far from home"}</span>
-            </div>
+    <section id="gift" className="scroll-mt-20 overflow-clip bg-[#FAF9F5] text-[#1D1A17]">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-14 md:py-24 flex flex-col gap-8 md:gap-12">
+        <div className="max-w-2xl flex flex-col gap-3">
+          <h2 className={`text-4xl md:text-6xl ${serif}`}>{kn ? "ಬಡಿಸಿ ಕಳಿಸಿ" : "Gift a basket"}</h2>
+          <p className="text-base md:text-lg leading-relaxed">
+            {kn
+              ? "ದೂರದಲ್ಲಿರುವ ಆಪ್ತರಿಗೆ ಒಂದು ಊಟ ಆರಿಸಿ, ಜೊತೆಗೆ ಅಂಚೆ ಕಾರ್ಡ್ ಬರೆಯಿರಿ."
+              : "For someone far from home. Choose a meal, then write the post card that goes with it."}
+          </p>
+        </div>
 
-            <h2 className="font-serif-brand text-3xl md:text-5xl font-normal text-[#1D1A17] leading-tight">
-              {lang === "kn" ? "ಬಡಿಸಿ ಕಳಿಸಿ." : "Gift a basket."}
-            </h2>
+        <div role="group" aria-label={kn ? "ಊಟ ಆರಿಸಿ" : "Choose a meal"} className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
+          {meals.map((option) => (
+            <button
+              key={option.id} type="button" aria-pressed={option.id === meal.id}
+              onClick={() => { setMealId(option.id); setPostmark(""); setError(""); }}
+              className={`min-h-16 px-4 py-2.5 rounded-2xl text-left leading-tight cursor-pointer transition-smooth ${option.id === meal.id ? "bg-[#5F252D] text-[#FFF6E4]" : "bg-[#EFE5D6] hover:bg-[#E5D8C4]"}`}
+            >
+              <span className="block text-base font-semibold">{kn ? option.kannadaTitle : option.title}</span>
+              <span className="block text-sm mt-0.5">₹{option.price}</span>
+            </button>
+          ))}
+        </div>
 
-            <p className="text-sm md:text-base text-[#5A5048] leading-relaxed max-w-xl">
-              {lang === "kn"
-                ? "ಊಟವನ್ನು ಆರಿಸಿ, ಪ್ರೀತಿಯ ನಾಲ್ಕು ಮಾತುಗಳನ್ನು ಬರೆಯಿರಿ. ಅಮ್ಮನ ತಂಡವೇ ಕಾರ್ಡ್‌ನಲ್ಲಿ ಕೈಬರಹ ಬರೆದು ಸುಂದರವಾದ ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಕಳಿಸುತ್ತದೆ."
-                : "Pick a meal box, write a few words from the heart, and Amma's kitchen team will handwrite your note on authentic stationery in real ink."}
-            </p>
-
-            {/* Meal Box Visual Cards Selector */}
-            <div className="flex flex-col gap-2.5 pt-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#6B6157]">
-                  {lang === "kn" ? "ಉಡುಗೊರೆ ಊಟದ ಪೆಟ್ಟಿಗೆ ಆರಿಸಿ:" : "Choose Gift Meal Box:"}
-                </span>
-                <span className="text-[11px] text-[#5F252D] font-medium">
-                  {lang === "kn" ? "4 ವಿಶೇಷ ತಟ್ಟೆಗಳು" : "4 Curated Selections"}
-                </span>
-              </div>
-
-              {/* 4 Compact Visual Tiles */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {meals.map((meal) => {
-                  const isSelected = selectedMeal.id === meal.id;
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 lg:gap-12 items-center">
+          <div className="flex flex-col gap-5">
+            <div className="relative aspect-square -my-[5%] max-w-xl w-full mx-auto">
+              <Image src="/thali/basket.webp" alt="" fill sizes="(min-width: 1024px) 500px, 100vw" />
+              <ul key={meal.id}>
+                {items.map((item, i) => {
+                  const size = items.length > 3 ? 27 : 30;
                   return (
-                    <button
-                      key={meal.id}
-                      type="button"
-                      onClick={() => setMealId(meal.id)}
-                      className={`text-left p-3 rounded-2xl border transition-smooth cursor-pointer flex items-center gap-3.5 relative ${
-                        isSelected
-                          ? "bg-[#F4EFE6] border-[#5F252D] ring-2 ring-[#5F252D]/20 shadow-sm"
-                          : "bg-[#FBF8F2] border-[#E2D9CA] hover:border-[#B8AB99] hover:bg-white"
-                      }`}
-                    >
-                      {/* Thumbnail photo */}
-                      <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-[#D9CFBF] bg-[#F4EFE6] relative">
-                        <ProductPhoto product={catalog.getProduct(meal.includedProductIds[0])!} sizes="56px" />
-                      </div>
-
-                      {/* Content */}
-                      <div className="flex-1 min-w-0 pr-5">
-                        <div className="flex items-center justify-between gap-1">
-                          <h4 className="font-serif-brand text-sm font-medium text-[#1D1A17] truncate">
-                            {lang === "kn" ? meal.kannadaTitle : meal.title}
-                          </h4>
-                          <span className="text-xs font-bold text-[#5F252D] shrink-0">
-                            ₹{meal.price}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[#6B6157] line-clamp-1 mt-0.5">
-                          {lang === "kn" ? meal.kannadaDescription : meal.description}
-                        </p>
-                        <span className="text-[10px] text-[#8A7E72] font-medium inline-block mt-0.5">
-                          {meal.includedProductIds.length} {lang === "kn" ? "ಪದಾರ್ಥಗಳು" : "artisanal items"}
-                        </span>
-                      </div>
-
-                      {/* Check badge when selected */}
-                      {isSelected && (
-                        <div className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-[#5F252D] text-[#F4EFE6] flex items-center justify-center shadow-xs">
-                          <Check className="w-2.5 h-2.5 stroke-[3]" />
-                        </div>
-                      )}
-                    </button>
+                    <li key={item.id} className="serve absolute aspect-square" style={{ ...seat(i, items.length, items.length > 3 ? 18.6 : 17), width: `${size}%`, margin: `-${size / 2}% 0 0 -${size / 2}%`, animationDelay: `${i * 90}ms` }}>
+                      <span className="absolute -inset-[17%]">
+                        <Image src={bowlPicture(item)} alt="" fill sizes="(min-width: 1024px) 200px, 40vw" />
+                      </span>
+                    </li>
                   );
                 })}
-              </div>
-
-              {/* Inline Box Contents Breakdown Drawer */}
-              <div className="bg-[#F4EFE6] border border-[#D9CFBF] rounded-2xl p-3.5 mt-1 flex flex-col gap-2 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5F252D] flex items-center gap-1.5">
-                    <Package className="w-3.5 h-3.5 text-[#5F252D]" />
-                    <span>
-                      {lang === "kn"
-                        ? `ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಒಳಗೊಂಡಿರುವ ಪದಾರ್ಥಗಳು (${selectedMeal.kannadaTitle}):`
-                        : `Included in ${selectedMeal.title} (${includedProducts.length} items):`}
-                    </span>
-                  </span>
-                  <span className="text-[10px] text-[#6B6157] font-medium bg-[#E9DFCE] px-2 py-0.5 rounded-full">
-                    {lang === "kn" ? "ಪ್ಯಾಕ್ ಬೆಲೆ ₹" + selectedMeal.price : "Fixed Pack ₹" + selectedMeal.price}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {includedProducts.map((prod) => (
-                    <span
-                      key={prod.id}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium bg-[#FAF9F5] text-[#1D1A17] border border-[#E0D5C3] px-2.5 py-1 rounded-lg"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#5F252D]" />
-                      <span>{lang === "kn" ? prod.kannadaTitle : prod.title}</span>
-                      <span className="text-[#8A7E72] text-[10px]">({prod.variants[0].weight})</span>
-                    </span>
-                  ))}
-                </div>
-
-                <p className="text-[11px] text-[#6B6157] italic">
-                  {lang === "kn"
-                    ? "ಅಮ್ಮನ ದಾವಣಗೆರೆ ಪರಂಪರೆಯ ಚಿನ್ನದ ಸೀಲ್ ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಮತ್ತು ಶುದ್ಧ ಕೈಬರಹ ಪೋಸ್ಟ್‌ಕಾರ್ಡ್‌ನೊಂದಿಗೆ ಜೋಡಿಸಲಾಗುತ್ತದೆ."
-                    : "Packed in a rigid heritage tin with moisture-proof wax wrapping and a handwritten keepsake postcard."}
-                </p>
-              </div>
+              </ul>
             </div>
 
-            {/* Form Inputs for Note & Personalization */}
-            <div className="flex flex-col gap-3.5 pt-1">
-              {/* Note input with Character Limit Indicator */}
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#1D1A17]">
-                    {lang === "kn" ? "ಕೈಬರಹ ಕಾರ್ಡ್‌ಗೆ ನಿಮ್ಮ ಸಂದೇಶ:" : "Your personal note for the handwritten card:"}
-                  </label>
-                  <span
-                    className={`text-[11px] font-mono ${
-                      giftNote.length > 180 ? "text-[#B45431] font-bold" : "text-[#7C7164]"
-                    }`}
-                  >
-                    {giftNote.length} / 200 {lang === "kn" ? "ಅಕ್ಷರಗಳು" : "characters"}
-                  </span>
-                </div>
-                <textarea
-                  rows={2}
-                  maxLength={200}
-                  value={giftNote}
-                  onChange={(e) => setGiftNote(e.target.value)}
-                  placeholder={lang === "kn" ? "ಇಲ್ಲಿ ನಿಮ್ಮ ಸಂದೇಶ ಬರೆಯಿರಿ (ಗರಿಷ್ಠ 200 ಅಕ್ಷರಗಳು)..." : "Write your message here (max 200 characters)..."}
-                  className="w-full p-3 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D] focus:ring-1 focus:ring-[#5F252D]"
-                />
-              </div>
-
-              {/* Recipient, City, and Sender Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-[#1D1A17] block mb-1">
-                    {lang === "kn" ? "ಸ್ವೀಕರಿಸುವವರ ಹೆಸರು:" : "Recipient's Name:"}
-                  </label>
-                  <input
-                    type="text"
-                    value={recipientName}
-                    maxLength={50}
-                    onChange={(e) => setRecipientName(e.target.value)}
-                    placeholder="e.g. Priya"
-                    className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-[#1D1A17] block mb-1">
-                    {lang === "kn" ? "ಕಳುಹಿಸುವ ಊರು:" : "Sending To (City):"}
-                  </label>
-                  <input
-                    type="text"
-                    value={recipientCity}
-                    maxLength={50}
-                    onChange={(e) => setRecipientCity(e.target.value)}
-                    placeholder="e.g. Mysuru, Pune"
-                    className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-[#1D1A17] block mb-1">
-                    {lang === "kn" ? "ನಿಮ್ಮ ಹೆಸರು (ಕಳುಹಿಸುವವರು):" : "Your Name (Sender):"}
-                  </label>
-                  <input
-                    type="text"
-                    value={senderName}
-                    maxLength={50}
-                    onChange={(e) => setSenderName(e.target.value)}
-                    placeholder="e.g. Amrutha"
-                    className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* CTA Button & Baseline Alignment */}
-          <div className="pt-2">
-            <button
-              onClick={handleSendGift}
-              className="bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] px-8 py-3.5 rounded-full text-sm font-semibold transition-smooth shadow-md flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
-            >
-              <Send className="w-4 h-4 text-[#F4EFE6]" />
-              <span>
-                {lang === "kn"
-                  ? `ಈ ಬುಟ್ಟಿಯನ್ನು ಪ್ಯಾಕ್ ಮಾಡಿ ಕಳಿಸಿ (₹${selectedMeal.price})`
-                  : `Pack & Gift This Basket (₹${selectedMeal.price})`}
-              </span>
-            </button>
-            {error && <p role="alert" className="text-xs text-[#B45431] font-semibold mt-2.5">{error}</p>}
-            {sentSuccess && (
-              <span className="text-xs text-[#506D41] font-semibold mt-2.5 inline-flex items-center gap-1.5 animate-in fade-in">
-                <Check className="w-3.5 h-3.5 text-[#506D41]" />
-                <span>
-                  {lang === "kn" ? "ಉಡುಗೊರೆ ತಟ್ಟೆ ತಟ್ಟೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!" : "Added to your plate! Enter their address at checkout."}
-                </span>
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: Authentic Stationery Postcard Preview */}
-        <div className="w-full lg:col-span-5 flex flex-col justify-between">
-          <div data-reveal="post" className="h-full bg-gradient-to-br from-[#FFFDF9] via-[#FAF6EE] to-[#F3EDE2] border-2 border-[#D4C7B3] rounded-3xl p-5 sm:p-7 shadow-2xl relative flex flex-col justify-between gap-6 overflow-hidden">
-            {/* Cotton Paper Subtle Texture Watermark */}
-            <div className="absolute inset-0 pointer-events-none opacity-[0.03] bg-[radial-gradient(#1D1A17_1px,transparent_1px)] [background-size:12px_12px]" />
-
-            {/* Inner Fine Postal Border (Deckle edge / postal border effect) */}
-            <div className="absolute inset-2 border border-[#E3D8C8] rounded-2xl pointer-events-none" />
-
-            {/* Top Postcard Bar: Heritage Post Office Heading & Vintage Illustrated Stamp */}
-            <div className="flex items-start justify-between border-b border-[#D8CCBA] pb-4 relative z-10">
-              <div className="flex flex-col gap-0.5">
-                <span className="font-serif-brand text-xs font-bold uppercase tracking-widest text-[#5F252D]">
-                  {lang === "kn" ? "ಖಾದ್ಯಂ ಅಂಚೆ ಸೇವೆ" : "Khaadyam Dâk Sevâ"}
-                </span>
-                <span className="font-serif-brand text-2xl text-[#1D1A17] font-semibold leading-none">
-                  {lang === "kn" ? "ಅಂಚೆ ಕಾರ್ಡ್ · POST CARD" : "POST CARD"}
-                </span>
-                <span className="text-[10px] text-[#7A6F62] uppercase tracking-wider font-medium mt-1">
-                  {lang === "kn"
-                    ? "ದಾವಣಗೆರೆ ಪರಂಪರೆ ಕೇಂದ್ರ • ವಿಶೇಷ ಅಂಚೆ"
-                    : "Davangere Heritage Dispatch • Express"}
-                </span>
-              </div>
-
-              {/* Vintage Illustrated Stamp Graphic with Perforated Edges & Cancellation Waves */}
-              <div className="relative shrink-0">
-                {/* Stamp Container with serrated edges simulation */}
-                <div className="w-20 h-24 sm:w-22 sm:h-26 bg-[#FDF9F2] border-2 border-dashed border-[#8B3A44] p-1.5 rounded-xs shadow-sm flex flex-col justify-between items-center text-center relative overflow-hidden bg-cover">
-                  {/* Stamp Header */}
-                  <div className="w-full flex items-center justify-between text-[8px] font-bold text-[#8B3A44] border-b border-[#8B3A44]/30 pb-0.5">
-                    <span>KARNATAKA</span>
-                    <span>₹5.00</span>
-                  </div>
-
-                  {/* Stamp Illustration: Davangere Heritage Bharani & Pestle */}
-                  <div className="my-auto flex flex-col items-center">
-                    <svg
-                      className="w-8 h-8 text-[#8B3A44]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    >
-                      {/* Heritage Bharani Jar & Mortar */}
-                      <path d="M7 6h10M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-                      <path d="M5 10c0-2 1.5-4 4-4h6c2.5 0 4 2 4 4v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-7z" fill="#8B3A44" fillOpacity="0.1" />
-                      <path d="M9 13h6M12 10v6" />
-                      <circle cx="12" cy="18" r="1.5" fill="#8B3A44" />
-                    </svg>
-                    <span className="text-[7px] font-serif-brand font-bold uppercase tracking-tight text-[#8B3A44] mt-0.5">
-                      DAVANGERE
-                    </span>
-                  </div>
-
-                  {/* Stamp Denomination Footer */}
-                  <div className="w-full text-[7px] font-bold text-[#8B3A44] border-t border-[#8B3A44]/30 pt-0.5 uppercase tracking-tighter">
-                    POSTAGE PAID
-                  </div>
-                </div>
-
-                {/* Overlapping Authentic Circular Postmark (Cancellation Stamp) */}
-                <div className="absolute -bottom-3 -left-5 w-14 h-14 rounded-full border border-[#1E3A8A]/60 flex flex-col items-center justify-center text-[#1E3A8A] transform -rotate-12 pointer-events-none bg-[#FAF6EE]/30 backdrop-blur-[0.5px]">
-                  <div className="w-12 h-12 rounded-full border border-dashed border-[#1E3A8A]/50 flex flex-col items-center justify-center p-0.5">
-                    <span className="text-[6px] font-bold tracking-tighter uppercase">DAVANGERE</span>
-                    <span className="text-[6.5px] font-bold text-[#8B3A44]">G.P.O.</span>
-                    <span className="text-[5.5px] font-mono tracking-tighter">1974</span>
-                  </div>
-                </div>
-
-                {/* Cancellation Waves slicing across stamp into the postcard */}
-                <svg
-                  className="absolute -left-12 top-6 w-16 h-8 text-[#1E3A8A]/60 pointer-events-none"
-                  viewBox="0 0 64 32"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                >
-                  <path d="M0 6 Q 8 2, 16 6 T 32 6 T 48 6 T 64 6" />
-                  <path d="M0 14 Q 8 10, 16 14 T 32 14 T 48 14 T 64 14" />
-                  <path d="M0 22 Q 8 18, 16 22 T 32 22 T 48 22 T 64 22" />
-                </svg>
-              </div>
-            </div>
-
-            {/* Postcard Center: Salutation, Personal Note in Royal Ink Script & Sender Sign-off */}
-            <div className="flex-1 flex flex-col justify-center gap-3 relative z-10 py-1">
-              {/* Recipient Greeting in Handwriting */}
-              <p className="font-handwriting text-2xl sm:text-3xl text-[#1E3A8A] font-normal tracking-wide">
-                {lang === "kn" ? "ಪ್ರೀತಿಯ" : "Dear"}{" "}
-                <span className="underline decoration-[#1E3A8A]/30 underline-offset-4 font-semibold">
-                  {recipientName || (lang === "kn" ? "ಸ್ನೇಹಿತರಿಗೆ" : "Friend")}
-                </span>
-                ,
+            <div className="flex flex-col gap-2">
+              <p className="text-base md:text-lg font-medium leading-relaxed">
+                {items.map((item) => `${kn ? item.kannadaTitle : item.title} ${item.variants[0].weight}`).join(", ")}
               </p>
-
-              {/* Personal Handwritten Message in Royal Blue Ink */}
-              <div className="min-h-[100px] flex items-center">
-                <p className="font-handwriting text-xl sm:text-[25px] text-[#1E3A8A] leading-relaxed italic tracking-wide">
-                  &ldquo;{giftNote || (lang === "kn" ? "ನಿಮ್ಮ ಸಂದೇಶ ಇಲ್ಲಿ ಸುಂದರ ಕೈಬರಹದಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ..." : "Your personal note appears here in Amma's kitchen handwriting...")}&rdquo;
-                </p>
-              </div>
-
-              {/* Sign-off in Handwriting */}
-              <div className="flex flex-col items-end pt-1">
-                <p className="font-handwriting text-lg sm:text-xl text-[#1E3A8A] italic">
-                  {lang === "kn" ? "ಪ್ರೀತಿಯಿಂದ & ಆಶೀರ್ವಾದಗಳೊಂದಿಗೆ," : "With love & warm memories,"}
-                </p>
-                <p className="font-handwriting text-2xl sm:text-3xl text-[#1E3A8A] font-bold tracking-wide">
-                  — {senderName || (lang === "kn" ? "[ನಿಮ್ಮ ಹೆಸರು]" : "[Your Name]")}
-                </p>
-              </div>
-            </div>
-
-            {/* Postcard Footer: Address Delivery Lines & Kitchen Guarantee */}
-            <div className="border-t border-[#D8CCBA] pt-3.5 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-3 relative z-10">
-              {/* Destination Address Mockup */}
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#7A6F62]">
-                  {lang === "kn" ? "ತಲುಪಬೇಕಾದ ವಿಳಾಸ:" : "Deliver To (Destination):"}
-                </span>
-                <p className="text-xs font-serif-brand font-medium text-[#1D1A17]">
-                  {recipientName || "Recipient"} • {recipientCity || "Any City"}
-                </p>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#506D41]" />
-                  <span className="text-[10px] text-[#5A5048]">
-                    {lang === "kn" ? "ದಾವಣಗೆರೆ ಕೇಂದ್ರದಿಂದ ನೇರ ರವಾನೆ" : "Dispatched directly from Davangere kitchen"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Amma's Handwritten Guarantee Stamp */}
-              <div className="flex items-center gap-1.5 bg-[#FAF6EE] border border-[#D9CFBF] px-3 py-1.5 rounded-full shadow-2xs self-end sm:self-auto">
-                <Sparkles className="w-3.5 h-3.5 text-[#5F252D]" />
-                <span className="text-[11px] font-medium text-[#5F252D]">
-                  {lang === "kn" ? "ಅಸಲಿ ಶಾಯಿಯಲ್ಲಿ ಕೈಬರಹ" : "Handwritten in Real Ink"}
-                </span>
-              </div>
+              <p className="text-sm">
+                {kn ? "ಇದು ಚಿತ್ರಣ, ಫೋಟೋ ಅಲ್ಲ. ಉಡುಗೊರೆ ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಬರುತ್ತದೆ." : "This is an illustration, not a photo. The gift travels in a box."}
+              </p>
             </div>
           </div>
+
+          <form ref={card} onSubmit={post} noValidate className="flex flex-col gap-6">
+            <div data-reveal="post" className="relative lg:rotate-[0.6deg]">
+              <div className="relative bg-[#F8EBCB] bg-[radial-gradient(120%_100%_at_20%_0%,rgba(255,255,255,0.55),transparent_60%)] rounded-[3px] shadow-[0_1px_0_#FFFBEF_inset,0_2px_3px_rgba(60,25,0,0.3),0_22px_40px_-12px_rgba(60,25,0,0.55)] p-5 md:p-7 grid md:grid-cols-2">
+                {/* The message */}
+                <div className="order-2 md:order-1 flex flex-col pt-5 md:pt-0 md:pr-7 border-t md:border-t-0 md:border-r border-[#7E2F1D]/45">
+                  <p className={`${ink} text-[1.7rem] h-10 truncate`}>{kn ? "ಪ್ರೀತಿಯ" : "Dear"} {to.trim() || "…"},</p>
+                  <textarea
+                    name="note" value={note} onChange={write(setNote)} maxLength={NOTE_LIMIT} rows={7}
+                    aria-label={kn ? "ನಿಮ್ಮ ಸಂದೇಶ" : "Your message"}
+                    placeholder={kn ? "ನಿಮ್ಮ ಸಂದೇಶ ಇಲ್ಲಿ ಬರೆಯಿರಿ…" : "Write your message here…"}
+                    className={`${ink} block w-full resize-none text-[1.55rem] leading-[2.3rem] bg-[linear-gradient(transparent_calc(2.3rem-1px),rgba(126,47,29,0.28)_calc(2.3rem-1px))] bg-[length:100%_2.3rem] bg-local`}
+                  />
+                  <p className="h-5 text-sm text-right text-[#7E2F1D]" aria-live="polite">
+                    {left <= 40 && (kn ? `ಇನ್ನು ${left} ಅಕ್ಷರ` : `${left} left`)}
+                  </p>
+                  <label className="flex items-baseline gap-2 mt-1">
+                    <span className={`${ink} text-[1.55rem] shrink-0`}>{kn ? "ಪ್ರೀತಿಯಿಂದ," : "With love,"}</span>
+                    <input name="from" value={from} onChange={write(setFrom)} maxLength={50} autoComplete="name" aria-label={kn ? "ನಿಮ್ಮ ಹೆಸರು" : "Your name"} placeholder={kn ? "ನಿಮ್ಮ ಹೆಸರು" : "your name"} className={addressLine} />
+                  </label>
+                </div>
+
+                {/* The address */}
+                <div className="order-1 md:order-2 flex flex-col justify-between gap-5 pb-6 md:pb-0 md:pl-7">
+                  <div className="flex justify-between gap-3">
+                    <p className="text-[#7E2F1D] leading-tight">
+                      <span className="block font-kannada text-lg font-semibold">ಅಂಚೆ ಕಾರ್ಡ್</span>
+                      <span className="block font-serif-brand text-2xl tracking-wide">POST CARD</span>
+                    </p>
+                    <div className="relative shrink-0">
+                      <Stamp product={items[0]} />
+                      {postmark && <Postmark date={postmark} />}
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2 md:pb-12">
+                    <label className="flex items-baseline gap-3">
+                      <span className="text-base text-[#7E2F1D] shrink-0">{kn ? "ಗೆ" : "To"}</span>
+                      <input name="to" value={to} onChange={write(setTo)} maxLength={50} autoComplete="off" aria-label={kn ? "ಅವರ ಹೆಸರು" : "Their name"} placeholder={kn ? "ಅವರ ಹೆಸರು" : "their name"} className={addressLine} />
+                    </label>
+                    <input name="town" value={town} onChange={write(setTown)} maxLength={50} autoComplete="off" aria-label={kn ? "ಅವರ ಊರು" : "Their town"} placeholder={kn ? "ಅವರ ಊರು" : "their town"} className={addressLine} />
+                    <p className="text-sm text-[#6B3A28] mt-1">{kn ? "ಪೂರ್ತಿ ವಿಳಾಸವನ್ನು ಚೆಕೌಟ್‌ನಲ್ಲಿ ಕೇಳುತ್ತೇವೆ." : "We ask for the full address at checkout."}</p>
+                  </div>
+                </div>
+              </div>
+              <Image src="/thali/pen.webp" alt="" width={220} height={770} className="hidden lg:block absolute -right-7 -bottom-24 w-[4.6rem] h-auto rotate-[62deg] pointer-events-none drop-shadow-[0_10px_7px_rgba(60,25,0,0.45)]" />
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+              {postmark ? (
+                <p role="status" className="text-base md:text-lg font-semibold leading-relaxed min-h-14 flex flex-wrap items-center gap-x-3">
+                  {kn ? "ಉಡುಗೊರೆ ನಿಮ್ಮ ತಟ್ಟೆಯಲ್ಲಿದೆ." : "Your gift is in your plate."}
+                  <Link href="/checkout" className="min-h-11 inline-flex items-center text-[#5F252D] underline underline-offset-4">{kn ? "ಅವರ ವಿಳಾಸ ಬರೆಯಿರಿ" : "Add their address"}</Link>
+                </p>
+              ) : (
+                <button type="submit" disabled={soldOut} className="h-14 px-8 rounded-full bg-[#5F252D] hover:bg-[#461920] disabled:opacity-60 text-[#FFF6E4] text-base md:text-lg font-semibold transition-smooth cursor-pointer disabled:cursor-not-allowed">
+                  {soldOut ? (kn ? "ಕೆಲವು ಪದಾರ್ಥ ಖಾಲಿಯಾಗಿದೆ" : "Some items are sold out")
+                    : inPlate ? (kn ? "ಕಾರ್ಡ್ ಬದಲಿಸಿ" : "Save the new card")
+                    : kn ? `ಈ ಉಡುಗೊರೆ ಕಳಿಸಿ · ₹${meal.price}` : `Send this gift · ₹${meal.price}`}
+                </button>
+              )}
+              {error && <p role="alert" className="text-base font-semibold text-[#A23B1C]">{error}</p>}
+            </div>
+          </form>
         </div>
+
+        <ul className="grid md:grid-cols-3 gap-5 md:gap-8 pt-8 md:pt-10 border-t border-[#5F252D]/20">
+          {PROMISES.map(([title, text, titleKn, textKn]) => (
+            <li key={title}>
+              <h3 className={`text-xl md:text-2xl ${serif}`}>{kn ? titleKn : title}</h3>
+              <p className="text-base leading-relaxed mt-1">{kn ? textKn : text}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
-
-      {/* Gifting Care & Trust Notes */}
-      <section className="w-full pt-16 pb-10 md:pt-20 md:pb-12 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col gap-10">
-          <div className="text-center max-w-2xl mx-auto flex flex-col gap-2">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#5F252D]">
-              {lang === "kn" ? "ಉಡುಗೊರೆ ಪೆಟ್ಟಿಗೆಯ ವಿಶೇಷತೆ" : "The Khaadyam Gifting Promise"}
-            </span>
-            <h3 className="font-serif-brand text-2xl md:text-3xl text-[#1D1A17]">
-              {lang === "kn"
-                ? "ದೂರದಲ್ಲಿದ್ದರೂ ಮನೆಯ ಪ್ರೀತಿ ತಲುಪಿಸುವ ರೀತಿ"
-                : "How Amma packs every gift box"}
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Promise 1: Handwritten With Real Ink (Fountain Pen Nib) */}
-            <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
-              <div className="w-12 h-12 rounded-2xl bg-[#5F252D]/10 border border-[#5F252D]/20 flex items-center justify-center text-[#5F252D]">
-                <svg
-                  className="w-6 h-6 text-[#5F252D]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {/* Calligraphy Fountain Pen Nib */}
-                  <path d="M12 2L19 9L15 13L12 10L9 13L5 9L12 2Z" fill="#5F252D" fillOpacity="0.08" />
-                  <path d="M12 10V18" />
-                  <circle cx="12" cy="15" r="1.2" fill="currentColor" />
-                  <path d="M19 9L21 21L12 18L3 21L5 9" />
-                </svg>
-              </div>
-              <h4 className="font-serif-brand text-lg text-[#1D1A17]">
-                {lang === "kn" ? "ಅಸಲಿ ಕೈಬರಹ ಕಾರ್ಡ್" : "Handwritten With Real Ink"}
-              </h4>
-              <p className="text-xs text-[#5A5048] leading-relaxed">
-                {lang === "kn"
-                  ? "ಯಾವುದೇ ಕಂಪ್ಯೂಟರ್ ಪ್ರಿಂಟ್ ಅಲ್ಲ. ಅಮ್ಮನ ತಂಡವೇ ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ನಿಜವಾದ ಶಾಯಿಯಲ್ಲಿ ಅಂಚೆ ಕಾರ್ಡ್ ಮೇಲೆ ಬರೆಯುತ್ತದೆ."
-                  : "Zero digital printouts. Amma's kitchen team writes your personal note word-for-word in real ink on a heavy textured postcard."}
-              </p>
-            </div>
-
-            {/* Promise 2: No Price Tags Inside (Crossed-Out Rupee Tag) */}
-            <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
-              <div className="w-12 h-12 rounded-2xl bg-[#5F252D]/10 border border-[#5F252D]/20 flex items-center justify-center text-[#5F252D]">
-                <svg
-                  className="w-6 h-6 text-[#5F252D]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {/* Price Tag Outline */}
-                  <path d="M12.5 3H6a2 2 0 0 0-2 2v6.5a2 2 0 0 0 .59 1.41l7.5 7.5a2 2 0 0 0 2.82 0l4.5-4.5a2 2 0 0 0 0-2.82l-7.5-7.5A2 2 0 0 0 12.5 3z" />
-                  <circle cx="8" cy="7" r="1.5" fill="currentColor" />
-                  {/* Crossed-out Rupee Slash */}
-                  <line x1="12" y1="10" x2="18" y2="16" stroke="#8B3A44" strokeWidth="2.2" strokeLinecap="round" />
-                  <line x1="13" y1="12" x2="16" y2="12" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </div>
-              <h4 className="font-serif-brand text-lg text-[#1D1A17]">
-                {lang === "kn" ? "ಬೆಲೆಯ ಚೀಟಿ ಇಲ್ಲದೆ ರವಾನೆ" : "No Price Tags Inside"}
-              </h4>
-              <p className="text-xs text-[#5A5048] leading-relaxed">
-                {lang === "kn"
-                  ? "ಪೆಟ್ಟಿಗೆಯೊಳಗೆ ಯಾವುದೇ ಬಿಲ್ ಅಥವಾ ಬೆಲೆಯ ವಿವರ ಇರುವುದಿಲ್ಲ. ಡಿಜಿಟಲ್ ರಸೀದಿ ನೇರವಾಗಿ ನಿಮ್ಮ ಮೊಬೈಲ್‌ಗೆ ಮಾತ್ರ ಬರುತ್ತದೆ."
-                  : "We ensure invoices and price tags are never placed inside the gift box. Digital receipts go directly and privately to you."}
-              </p>
-            </div>
-
-            {/* Promise 3: Airtight Heritage Seal (Airtight Wax Seal with Ribbons) */}
-            <div data-reveal className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#D0C2AE] transition-smooth shadow-xs">
-              <div className="w-12 h-12 rounded-2xl bg-[#5F252D]/10 border border-[#5F252D]/20 flex items-center justify-center text-[#5F252D]">
-                <svg
-                  className="w-6 h-6 text-[#5F252D]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {/* Scalloped Wax Seal Medallion */}
-                  <circle cx="12" cy="10" r="6.5" fill="#5F252D" fillOpacity="0.08" />
-                  <circle cx="12" cy="10" r="3" strokeWidth="1.4" />
-                  <path d="M12 4v2M12 14v2M6 10h2M16 10h2" strokeWidth="1.2" />
-                  {/* Hanging Wax Seal Ribbons */}
-                  <path d="M9.5 16L8 21.5L12 19.5L16 21.5L14.5 16" fill="#5F252D" fillOpacity="0.1" />
-                </svg>
-              </div>
-              <h4 className="font-serif-brand text-lg text-[#1D1A17]">
-                {lang === "kn" ? "ಸುವಾಸನೆ ಉಳಿಯುವ ಸೀಲ್" : "Airtight Heritage Seal"}
-              </h4>
-              <p className="text-xs text-[#5A5048] leading-relaxed">
-                {lang === "kn"
-                  ? "ಪ್ರತಿ ಚಟ್ನಿ ಪುಡಿ ಮತ್ತು ಗೊಜ್ಜು ಗಾಳಿ ಸೋಕದಂತೆ ಸೀಲ್ ಆಗಿರುತ್ತದೆ. ಪ್ರಯಾಣದಲ್ಲಿ ಯಾವುದೇ ಸೋರುವಿಕೆ ಇರುವುದಿಲ್ಲ."
-                  : "Every podi and preserve is sealed in multi-layer airtight pouches inside festive rigid boxes so freshness lasts 6+ months."}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
   );
 }
 
+/** A postage stamp with the first dish of the meal on it. */
+function Stamp({ product }: { product: Product }) {
+  return (
+    <span aria-hidden className="relative block w-24 h-30">
+      <span className="absolute inset-0 drop-shadow-[0_1px_1px_rgba(60,25,0,0.45)]">
+        <span className="stamp block h-full bg-[#FFFDF6]" />
+      </span>
+      <span className="absolute inset-2 overflow-hidden bg-[#1F6A5E] text-[#FFF6E4] text-center">
+        <span className="absolute inset-x-0 -top-0.5 aspect-square">
+          <Image src={bowlPicture(product)} alt="" fill sizes="96px" />
+        </span>
+        <span className="absolute inset-x-0 bottom-1.5 font-kannada text-sm font-semibold leading-none">ಖಾದ್ಯಂ</span>
+      </span>
+    </span>
+  );
+}
+
+/** Lands on the stamp when the gift is added. */
+function Postmark({ date }: { date: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 190 100" className="postmark absolute -left-11 top-13 w-36 text-[#2B2A33] pointer-events-none">
+      <g fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="50" cy="50" r="46" />
+        <circle cx="50" cy="50" r="29" strokeWidth="1.4" />
+        {[26, 42, 58, 74].map((y) => <path key={y} d={`M99 ${y}q11 -9 22 0t22 0t22 0t22 0`} />)}
+      </g>
+      <path id="postmark-ring" d="M50 50m-34 0a34 34 0 1 1 68 0a34 34 0 1 1 -68 0" fill="none" />
+      <g fill="currentColor" fontWeight="700" textAnchor="middle">
+        <text fontSize="10.5" letterSpacing="1.2"><textPath href="#postmark-ring" startOffset="25%">DAVANGERE</textPath></text>
+        <text fontSize="10.5" letterSpacing="1.2"><textPath href="#postmark-ring" startOffset="75%">KHAADYAM</textPath></text>
+        <text x="50" y="48" fontSize="12">{date.split(" ").slice(0, 2).join(" ")}</text>
+        <text x="50" y="62" fontSize="12">{date.split(" ")[2]}</text>
+      </g>
+    </svg>
+  );
+}

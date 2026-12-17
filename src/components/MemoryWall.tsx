@@ -58,8 +58,8 @@ export function MemoryWall() {
   const field = "w-full h-12 bg-transparent border-b-2 border-[#B9A67F] focus:border-[#5F252D] focus:outline-hidden text-base placeholder:text-[#6F6352]";
 
   return (
-    <section className="wall overflow-clip flex-1 text-[#1B2A24]" style={{ "--wall": "#8FB5A7", "--grain": 0.16 } as React.CSSProperties}>
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-28 md:h-40 bg-[linear-gradient(#7E2F1D_6px,#F3E6CB_6px,#F3E6CB_12px,#7E2F1D_12px)]" />
+    <section className="wall overflow-clip flex-1 text-[#1D1A17]" style={{ "--wall": "#E6D6BA", "--grain": 0.1, "--shade": 0.1 } as React.CSSProperties}>
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-28 md:h-40 bg-[linear-gradient(#5F252D_6px,#F3E6CB_6px,#F3E6CB_12px,#5F252D_12px)]" />
       <div aria-hidden className="relative z-10 h-24 md:h-40 bg-[url(/thali/garland.webp)] bg-repeat-x bg-top bg-[length:auto_100%] drop-shadow-[0_10px_8px_rgba(30,40,30,0.35)]" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-8 pb-16 md:pb-24 flex flex-col gap-8 md:gap-10">

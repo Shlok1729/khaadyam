@@ -19,10 +19,11 @@ const WAYS = [
   ["family", "One family", "ಒಂದು ವಿಭಾಗ"],
 ] as const;
 
-const GIFTS = [
-  { month: 1, kn: "೧", picture: "spoon", title: "Brass bharani spoon", titleKn: "ಹಿತ್ತಾಳೆಯ ಭರಣಿ ಚಮಚ", from: 6 },
-  { month: 6, kn: "೬", picture: "tokku", title: "Seasonal Malnad tokku", titleKn: "ಮಲೆನಾಡು ಮಾವಿನ ತೊಕ್ಕು", from: 6 },
-  { month: 12, kn: "೧೨", picture: "tin", title: "Recipe diary and spice tin", titleKn: "ಅಡುಗೆ ದಿನಚರಿ ಮತ್ತು ಮಸಾಲೆ ಡಬ್ಬಿ", from: 12 },
+// A gift comes in the last box of each plan, so longer plans collect the earlier ones too.
+const GIFTS: { month: Tenure; kn: string; picture: string; title: string; titleKn: string }[] = [
+  { month: 6, kn: "೬", picture: "spoon", title: "Brass bharani spoon", titleKn: "ಹಿತ್ತಾಳೆಯ ಭರಣಿ ಚಮಚ" },
+  { month: 9, kn: "೯", picture: "tokku", title: "Seasonal Malnad tokku", titleKn: "ಮಲೆನಾಡು ಮಾವಿನ ತೊಕ್ಕು" },
+  { month: 12, kn: "೧೨", picture: "tin", title: "Recipe diary and spice tin", titleKn: "ಅಡುಗೆ ದಿನಚರಿ ಮತ್ತು ಮಸಾಲೆ ಡಬ್ಬಿ" },
 ];
 
 const TENURES: [Tenure, string][] = [[6, "೬"], [9, "೯"], [12, "೧೨"]];
@@ -50,7 +51,7 @@ export function SubscriptionSection() {
   const extras = QUICK_ADD.map((id) => catalog.getProduct(id)).filter((p): p is Product => !!p && !p.soldOut && !customList.some((l) => l.product.id === p.id));
 
   return (
-    <section id="subscribe" className="w-full py-16 md:py-24 px-4 md:px-8 bg-[#1E2A44] bg-[radial-gradient(70%_60%_at_28%_35%,#33456B,transparent)] text-[#FFF6E4]">
+    <section id="subscribe" className="w-full py-16 md:py-24 px-4 md:px-8 bg-[#EFE5D6] text-[#1D1A17]">
       {toast}
       <div className="max-w-7xl mx-auto flex flex-col gap-10 md:gap-14">
         <div className="flex flex-col gap-3 max-w-4xl">
@@ -65,14 +66,14 @@ export function SubscriptionSection() {
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-6 lg:gap-12 items-start">
           <div data-reveal className="-mx-3 md:mx-0 flex flex-col gap-2 lg:sticky lg:top-28">
             <Crate lines={lines} empty={kn ? "ಪೆಟ್ಟಿಗೆ ಖಾಲಿಯಿದೆ. ಏನು ಹಾಕಲಿ?" : "The box is empty. What shall we pack?"} />
-            <PictureNote products={lines.map((l) => l.product)} className="text-[#FFF6E4]/80 text-center" />
+            <PictureNote products={lines.map((l) => l.product)} className="text-center" />
           </div>
 
-          <div className="rounded-3xl bg-[#FBF6EA] text-[#1D1A17] p-5 md:p-7 flex flex-col gap-6">
+          <div className="rounded-3xl bg-[#FBF8F2] p-5 md:p-7 flex flex-col gap-6">
             <div className="grid grid-cols-3 p-1 rounded-full bg-[#EBE0CC]">
               {WAYS.map(([id, label, labelKn]) => (
                 <button key={id} type="button" aria-pressed={way === id} onClick={() => setWay(id)}
-                  className={`h-11 rounded-full text-[13px] sm:text-sm font-semibold transition-smooth cursor-pointer ${way === id ? "bg-[#1E2A44] text-[#FFF6E4]" : "text-[#4A4038] hover:text-[#1D1A17]"}`}>
+                  className={`h-11 rounded-full text-[13px] sm:text-sm font-semibold transition-smooth cursor-pointer ${way === id ? "bg-[#5F252D] text-[#FFF6E4]" : "text-[#4A4038] hover:text-[#1D1A17]"}`}>
                   {kn ? labelKn : label}
                 </button>
               ))}
@@ -130,7 +131,7 @@ export function SubscriptionSection() {
                   const on = r.id === chosenId;
                   return (
                     <button key={r.id} type="button" aria-pressed={on} onClick={() => (way === "box" ? setBoxId(r.id) : setFamilyId(r.id))}
-                      className={`text-left rounded-2xl border-2 px-4 py-3 cursor-pointer transition-smooth ${on ? "border-[#1E2A44] bg-white" : "border-[#E2D6C0] hover:border-[#B9A67F]"}`}>
+                      className={`text-left rounded-2xl border-2 px-4 py-3 cursor-pointer transition-smooth ${on ? "border-[#5F252D] bg-white" : "border-[#E2D6C0] hover:border-[#B9A67F]"}`}>
                       <span className={`flex justify-between gap-x-3 ${way === "family" ? "flex-col" : "items-baseline"}`}>
                         <span className={`leading-snug ${way === "family" ? "text-base md:text-lg" : "text-xl"} ${serif}`}>{r.title}</span>
                         <span className="text-sm whitespace-nowrap"><strong>₹{quoteSubscription(r.lines, tenure).total}</strong> {kn ? "/ ತಿಂಗಳು" : "a month"}</span>
@@ -151,7 +152,7 @@ export function SubscriptionSection() {
                   const saving = TENURE_DISCOUNT[months] * 100;
                   return (
                     <button key={months} type="button" aria-pressed={on} onClick={() => setSubscriptionTenure(months)}
-                      className={`rounded-2xl border-2 py-2.5 cursor-pointer transition-smooth ${on ? "border-[#1E2A44] bg-white" : "border-[#E2D6C0] hover:border-[#B9A67F]"}`}>
+                      className={`rounded-2xl border-2 py-2.5 cursor-pointer transition-smooth ${on ? "border-[#5F252D] bg-white" : "border-[#E2D6C0] hover:border-[#B9A67F]"}`}>
                       <span className="block text-base font-semibold">{kn ? `${monthsKn} ತಿಂಗಳು` : `${months} months`}</span>
                       <span className="block text-sm text-[#4B5E2E]">{saving ? (kn ? `${saving}% ಉಳಿತಾಯ` : `Save ${saving}%`) : <span className="text-[#5A5048]">{kn ? "ಪೂರ್ಣ ಬೆಲೆ" : "Full price"}</span>}</span>
                     </button>
@@ -192,26 +193,51 @@ export function SubscriptionSection() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-6 pt-10 md:pt-12 border-t border-[#FFF6E4]/20">
-          <h3 className={`text-2xl md:text-4xl ${serif}`}>{kn ? "ಜೊತೆಗೆ ಉಡುಗೊರೆಗಳು" : "And a gift along the way"}</h3>
-          <ul className="grid md:grid-cols-3 gap-3 md:gap-8">
-            {GIFTS.map((gift) => {
-              const included = tenure >= gift.from;
-              return (
-                <li key={gift.month} className="flex md:flex-col items-center md:items-start gap-3 md:gap-2">
-                  <Image src={`/thali/gift-${gift.picture}.webp`} alt="" width={640} height={640} sizes="(min-width: 768px) 240px, 112px" className={`w-28 md:w-56 shrink-0 md:-ml-5 transition-[opacity,filter] duration-500 ${included ? "" : "opacity-45 grayscale"}`} />
-                  <div>
-                    <p className="text-[#FFCF70] font-medium">{kn ? `${gift.kn}ನೇ ಪೆಟ್ಟಿಗೆ` : `Box ${gift.month}`}</p>
-                    <p className={`text-xl md:text-2xl leading-snug ${serif}`}>{kn ? gift.titleKn : gift.title}</p>
-                    {!included && <p className="text-sm mt-1">{kn ? "೧೨ ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಯ ಜೊತೆ" : "With the 12-month box"}</p>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <Gifts />
       </div>
     </section>
+  );
+}
+
+/** The gifts that come with the boxes, each in an arched niche like those in the walls of old homes. */
+function Gifts() {
+  const { subscriptionTenure: tenure, setSubscriptionTenure, lang } = useKhaadyam();
+  const kn = lang === "kn";
+  const serif = kn ? "font-kannada" : "font-serif-brand";
+  const count = GIFTS.filter((gift) => tenure >= gift.month).length;
+  return (
+    <div data-reveal className="wall rounded-3xl overflow-hidden text-[#FFF6E4]" style={{ "--wall": "#742C35", "--grain": 0.26, "--shade": 0.18 } as React.CSSProperties}>
+      <div aria-hidden className="relative z-10 h-14 lg:h-16 bg-[url(/thali/garland.webp)] bg-repeat-x bg-top bg-[length:auto_100%] drop-shadow-[0_8px_7px_rgba(30,5,8,0.45)]" />
+      <div className="relative z-10 px-4 md:px-8 pt-3 lg:pt-2 pb-5 lg:pb-7 grid xl:grid-cols-[minmax(0,3fr)_minmax(0,10fr)] gap-5 xl:gap-10 items-center">
+        <div className="flex flex-col gap-1">
+          <h3 className={`text-2xl md:text-3xl leading-tight ${serif}`}>{kn ? "ಜೊತೆಗೆ ಉಡುಗೊರೆಗಳು" : "And a gift along the way"}</h3>
+          <p className="text-base" aria-live="polite">
+            {kn ? `${TENURES.find(([months]) => months === tenure)?.[1]} ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಯ ಜೊತೆ ${["", "೧ ಉಡುಗೊರೆ", "೨ ಉಡುಗೊರೆಗಳು", "೩ ಉಡುಗೊರೆಗಳು"][count]}.` : `Your ${tenure}-month box comes with ${count === 1 ? "a gift" : `${count} gifts`}.`}
+          </p>
+        </div>
+        <ul className="grid grid-cols-3 gap-4 lg:gap-6">
+          {GIFTS.map((gift) => {
+            const included = tenure >= gift.month;
+            return (
+              <li key={gift.month} className="flex flex-col lg:flex-row items-center gap-3 lg:gap-4">
+                <div className="relative shrink-0 w-full max-w-32 lg:w-30 aspect-[5/6] rounded-t-full rounded-b-lg overflow-hidden border-2 border-[#FFF6E4]/85 outline-2 outline-dotted outline-offset-3 outline-[#FFF6E4]/60 bg-[radial-gradient(90%_70%_at_50%_75%,#FBF1DC,#E3CFA8)] shadow-[inset_0_16px_26px_-6px_rgba(70,25,10,0.6)]">
+                  <Image src={`/thali/gift-${gift.picture}.webp`} alt="" width={640} height={640} sizes="150px" className={`absolute inset-x-0 bottom-[2%] w-full h-auto scale-110 transition-[opacity,filter] duration-500 ${included ? "" : "opacity-50 grayscale"}`} />
+                </div>
+                <div className="text-center lg:text-left">
+                  <p className="text-sm md:text-base text-[#FFCF70] font-semibold">{kn ? `${gift.kn}ನೇ ಪೆಟ್ಟಿಗೆ` : `Box ${gift.month}`}</p>
+                  <p className={`text-base md:text-xl leading-tight ${serif}`}>{kn ? gift.titleKn : gift.title}</p>
+                  {!included && (
+                    <button type="button" onClick={() => setSubscriptionTenure(gift.month)} className="min-h-11 lg:min-h-8 lg:text-left text-sm md:text-base leading-tight font-medium text-[#FFCF70] underline underline-offset-4 cursor-pointer">
+                      {kn ? `${gift.kn} ತಿಂಗಳು ಆರಿಸಿ` : `Choose ${gift.month} months`}
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }
 
