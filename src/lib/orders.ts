@@ -72,6 +72,12 @@ export function orderLabel(order: Order): string {
   return { packed: "packed", shipped: "on its way", delivered: "delivered" }[order.status];
 }
 
+/** Links to orders and boxes get shared, so only the owner sees the whole address and number. */
+export const addressFor = ({ name, phone, line1, line2, city, state, pincode }: Customer, whole: boolean) =>
+  whole
+    ? { whole, name, phone, lines: [[line1, line2].filter(Boolean).join(", "), `${city}, ${state} ${pincode}`] }
+    : { whole, name, phone: phone.slice(-4), lines: [`${city} ${pincode}`] };
+
 const newNumber = (prefix: string) => `${prefix}-${randomBytes(4).toString("hex").toUpperCase()}`;
 
 const freeze = (lines: ResolvedLine[]): OrderItem[] =>

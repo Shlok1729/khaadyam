@@ -11,6 +11,29 @@ import type { OrderItem } from "@/lib/orders";
 
 const STEPS: [string, string][] = [["Received", "ಬಂದಿದೆ"], ["Packed", "ಪ್ಯಾಕ್"], ["On its way", "ದಾರಿಯಲ್ಲಿ"], ["Delivered", "ತಲುಪಿದೆ"]];
 
+/** The short names from `orderLabel`, as shown to customers. */
+export const ORDER_LABELS: Record<string, [string, string]> = {
+  refunded: ["Refunded", "ಹಣ ಮರಳಿಸಲಾಗಿದೆ"],
+  "cancelled, refund due": ["Cancelled, refund due", "ರದ್ದಾಗಿದೆ, ಹಣ ಮರಳಿ ಬರಲಿದೆ"],
+  cancelled: ["Cancelled", "ರದ್ದಾಗಿದೆ"],
+  confirmed: ["Confirmed", "ಖಚಿತವಾಗಿದೆ"],
+  "pay on delivery": ["Order placed", "ಆರ್ಡರ್ ಬಂದಿದೆ"],
+  "payment not received": ["Payment not received", "ಹಣ ಬಂದಿಲ್ಲ"],
+  packed: ["Packed", "ಪ್ಯಾಕ್ ಆಗಿದೆ"],
+  "on its way": ["On its way", "ದಾರಿಯಲ್ಲಿದೆ"],
+  delivered: ["Delivered", "ತಲುಪಿದೆ"],
+};
+
+/** A plan is saved with its English name. This finds the Kannada one. */
+export function usePlanName() {
+  const { catalog, lang } = useKhaadyam();
+  return (name: string) => {
+    if (lang !== "kn") return name;
+    if (name === "Your own list") return "ನಿಮ್ಮದೇ ಪಟ್ಟಿ";
+    return catalog.boxes.find((box) => box.title === name)?.kannadaTitle ?? catalog.families.find(({ family }) => `${family.name} family` === name)?.family.kannadaName ?? name;
+  };
+}
+
 export function useItemName() {
   const { catalog, lang } = useKhaadyam();
   return (item: Pick<OrderItem, "productId" | "title">) => (lang === "kn" && catalog.getProduct(item.productId)?.kannadaTitle) || item.title;

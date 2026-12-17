@@ -236,7 +236,7 @@ function Gifts() {
 }
 
 /** An open wooden box, seen from above, with a bowl for each item. */
-function Crate({ lines, empty }: { lines: ResolvedLine[]; empty: string }) {
+export function Crate({ lines, empty }: { lines: ResolvedLine[]; empty: string }) {
   // As many columns as make the bowls largest in a box about 4 wide by 3 tall.
   const count = Math.max(lines.length, 1);
   const fit = (cols: number) => Math.min(4 / cols, 3 / Math.ceil(count / cols));

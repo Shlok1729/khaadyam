@@ -2,19 +2,15 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import React, { useState, useTransition } from "react";
+import React, { useState } from "react";
 import { Field, link, quiet, useWords } from "@/app/account/ui";
 import { ActionForm } from "@/components/ActionForm";
 import { OrderAgain, PrintButton } from "@/components/OrderButtons";
 import { ItemsPlate, Journey, OrderSummary } from "@/components/OrderParts";
 import { PayButton } from "@/components/PayButton";
-import { Border } from "@/components/WallArt";
+import { CheckAgain, DeliveringTo, gold, Part, StatusWall } from "@/components/StatusWall";
 import { cancelOrder, claimOrder } from "./actions";
 import type { OrderPageData } from "./page";
-
-const gold = "h-14 px-8 rounded-full bg-[#FFCF70] hover:bg-[#FFDD95] disabled:opacity-60 text-[#4A1820] text-base font-semibold transition-smooth inline-flex items-center justify-center cursor-pointer";
-const pale = "h-14 px-6 rounded-full border border-[#FFF6E4]/60 hover:bg-[#FFF6E4] hover:text-[#5F252D] disabled:opacity-60 text-base font-medium transition-smooth inline-flex items-center justify-center cursor-pointer";
 
 type Words = [english: string, kannada: string];
 
@@ -39,20 +35,8 @@ const PAID: Record<OrderPageData["channel"], Words> = {
   cod: ["Paid in cash", "ನಗದು ಪಾವತಿಸಲಾಗಿದೆ"],
 };
 
-function Part({ title, children }: { title: string; children: React.ReactNode }) {
-  const { kn } = useWords();
-  return (
-    <section className="text-base leading-relaxed">
-      <h2 className={`mb-1.5 text-2xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`}>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 export function OrderPageView({ order }: { order: OrderPageData }) {
   const { kn, t, translate } = useWords();
-  const router = useRouter();
-  const [checking, startChecking] = useTransition();
   const [cancelling, setCancelling] = useState(false);
   const [title, message] = headline(order);
   const serif = kn ? "font-kannada" : "font-serif-brand";
@@ -65,28 +49,21 @@ export function OrderPageView({ order }: { order: OrderPageData }) {
       {order.mine && (
         <Link href="/account" className={`${link} print:hidden min-h-11 mb-2 md:mb-4 md:-mt-3 inline-flex items-center gap-2 text-base`}><ArrowLeft aria-hidden className="w-4 h-4" />{t("All your orders", "ನಿಮ್ಮ ಎಲ್ಲಾ ಆರ್ಡರ್‌ಗಳು")}</Link>
       )}
-      <div className="wall print:hidden overflow-clip rounded-3xl text-[#FFF6E4]" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.2 } as React.CSSProperties}>
-        <div className="relative z-10 px-5 md:px-10 pt-7 md:pt-10 pb-12 md:pb-14 grid lg:grid-cols-2 gap-x-12 gap-y-8 items-center">
-          <div>
-            <h1 className={`text-4xl md:text-5xl leading-tight text-balance ${serif}`}>{t(...title)}</h1>
-            <p className="mt-3 text-lg leading-relaxed">{t(...message)}</p>
-            <p className="mt-3 text-base opacity-85">{order.number}, {placed}</p>
-            {order.step === 2 && order.tracking && <p className="mt-1 text-base break-all">{t("Courier number:", "ಕೊರಿಯರ್ ಸಂಖ್ಯೆ:")} {order.tracking}</p>}
-            <div className="mt-6 flex flex-wrap items-start gap-3 empty:hidden">
-              {order.whatsapp && <a href={order.whatsapp} target="_blank" rel="noopener noreferrer" className={gold}>{t("Send on WhatsApp", "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳಿಸಿ")}</a>}
-              {order.pay && (
-                <>
-                  <PayButton mode="order" id={order.id} {...order.pay} label={t(`Pay ₹${order.total}`, `₹${order.total} ಪಾವತಿಸಿ`)} className={gold} />
-                  <button type="button" disabled={checking} onClick={() => startChecking(() => router.refresh())} className={pale}>{checking ? t("Checking…", "ನೋಡುತ್ತಿದ್ದೇವೆ…") : t("Check again", "ಮತ್ತೆ ನೋಡಿ")}</button>
-                </>
-              )}
-              {order.step === 2 && order.trackingUrl && <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={gold}>{t("Track with the courier", "ಕೊರಿಯರ್‌ನಲ್ಲಿ ಎಲ್ಲಿದೆ ನೋಡಿ")}</a>}
-            </div>
-          </div>
-          {order.confirmed ? <Journey step={order.step} dates={order.dates} /> : <ItemsPlate items={order.items} className="w-48 md:w-72 mx-auto" />}
-        </div>
-        <svg viewBox="0 0 1 20" aria-hidden className="absolute z-10 bottom-0 left-0 h-5 overflow-visible"><Border y={2} width={1600} /></svg>
-      </div>
+      <StatusWall
+        title={t(...title)}
+        message={t(...message)}
+        detail={`${order.number}, ${placed}`}
+        art={order.confirmed ? <Journey step={order.step} dates={order.dates} /> : <ItemsPlate items={order.items} className="w-48 md:w-72 mx-auto" />}
+      >
+        {order.whatsapp && <a href={order.whatsapp} target="_blank" rel="noopener noreferrer" className={gold}>{t("Send on WhatsApp", "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳಿಸಿ")}</a>}
+        {order.pay && (
+          <>
+            <PayButton mode="order" id={order.id} {...order.pay} label={t(`Pay ₹${order.total}`, `₹${order.total} ಪಾವತಿಸಿ`)} className={gold} />
+            <CheckAgain />
+          </>
+        )}
+        {order.step === 2 && order.trackingUrl && <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={gold}>{t("Track with the courier", "ಕೊರಿಯರ್‌ನಲ್ಲಿ ಎಲ್ಲಿದೆ ನೋಡಿ")}</a>}
+      </StatusWall>
 
       {/* The painted panel does not print well, so a receipt starts with plain words */}
       <div className="hidden print:block mb-6">
@@ -105,13 +82,8 @@ export function OrderPageView({ order }: { order: OrderPageData }) {
         </section>
 
         <div className="flex flex-col gap-8 print:mt-8">
-          <Part title={t("Delivering to", "ತಲುಪಿಸುವ ವಿಳಾಸ")}>
-            <address className="not-italic break-words">
-              {order.address.name}
-              {order.address.lines.map((text) => <span key={text} className="block">{text}</span>)}
-              <span className="block text-[#5A5048]">{order.mine ? order.address.phone : t(`Phone ending ${order.address.phone}`, `ಫೋನ್ ಕೊನೆಯ ಅಂಕಿಗಳು ${order.address.phone}`)}</span>
-            </address>
-          </Part>
+          <DeliveringTo {...order.address} />
+          {order.step === 2 && order.tracking && <Part title={t("Courier number", "ಕೊರಿಯರ್ ಸಂಖ್ಯೆ")}><p className="break-all">{order.tracking}</p></Part>}
           {order.note && order.channel !== "subscription" && <Part title={t("Your note for the box", "ಪೆಟ್ಟಿಗೆಗೆ ನಿಮ್ಮ ಸಂದೇಶ")}><p className="break-words whitespace-pre-line">{order.note}</p></Part>}
           {order.paidAt && <Part title={t("Payment", "ಪಾವತಿ")}><p>{t(...PAID[order.channel])}, {kn ? order.paidAt.kn : order.paidAt.en}</p></Part>}
 

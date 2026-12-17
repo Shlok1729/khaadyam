@@ -4,9 +4,10 @@ import Link from "next/link";
 import React from "react";
 import { choosePassword, forgotPassword, logIn, signUp } from "@/app/account/actions";
 import { Field, link, submit, useWords } from "@/app/account/ui";
+import { findOrder } from "@/app/track/actions";
 import { ActionForm } from "@/components/ActionForm";
 import { Sitting } from "@/components/StoryWheel";
-import { Border, Doorway, Jars, line, Standing } from "@/components/WallArt";
+import { Border, Carrying, Doorway, House, Jars, line, Standing } from "@/components/WallArt";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 
 const Plate = ({ x, full }: { x: number; full?: boolean }) => (
@@ -30,6 +31,14 @@ const SCENES = {
       <g transform="translate(-22 0)"><Sitting reach="M-7-51L10-34 22-14" /></g><Plate x={24} full />
       <Plate x={72} />
       <g transform="translate(120 0) scale(-1 1)"><Sitting reach="M-7-51L2-36-2-24" /></g>
+    </g>
+  ),
+  // The parcel on its way to the door
+  road: (
+    <g transform="scale(0.88)">
+      <Carrying x={-72} />
+      <House x={62} />
+      <path d="M-40-4H8" {...line} stroke="#FFCF70" strokeDasharray="0.1 9" strokeWidth={4} />
     </g>
   ),
   // Amma keeps the spare key
@@ -164,6 +173,28 @@ export function ResetPage({ token, works, minPassword }: { token: string; works:
         <Field label={t("New password", "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್")} name="password" type="password" minLength={minPassword} maxLength={200} autoComplete="new-password" hint={t(`At least ${minPassword} characters`, `ಕನಿಷ್ಠ ${minPassword} ಅಕ್ಷರಗಳು`)} />
         <button className={submit}>{t("Save and log in", "ಉಳಿಸಿ ಲಾಗಿನ್ ಮಾಡಿ")}</button>
       </ActionForm>
+    </AuthPage>
+  );
+}
+
+/** Not behind a login: anyone with an order's number and its mobile number can find it. */
+export function TrackPage({ signedIn }: { signedIn: boolean }) {
+  const { t, translate } = useWords();
+  return (
+    <AuthPage scene="road" title={t("Where is my order?", "ನನ್ನ ಆರ್ಡರ್ ಎಲ್ಲಿದೆ?")} text={t("Tell us the order number and the mobile number you gave, and we will take you to it.", "ಆರ್ಡರ್ ಸಂಖ್ಯೆ ಮತ್ತು ನೀವು ಕೊಟ್ಟ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ತಿಳಿಸಿ. ಅಲ್ಲಿಗೆ ಕರೆದುಕೊಂಡು ಹೋಗುತ್ತೇವೆ.")}>
+      <ActionForm action={findOrder} translate={translate} className="flex flex-col gap-5">
+        <Field label={t("Order number", "ಆರ್ಡರ್ ಸಂಖ್ಯೆ")} name="number" maxLength={30} autoComplete="off" autoCapitalize="characters" spellCheck={false} hint={t("It looks like KDY-1A2B3C4D, or KDS-1A2B3C4D for a monthly box", "ಇದು KDY-1A2B3C4D ರೀತಿ ಇರುತ್ತದೆ. ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ KDS-1A2B3C4D")} />
+        <Field label={t("Mobile number on the order", "ಆರ್ಡರ್‌ನಲ್ಲಿರುವ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ")} name="phone" type="tel" maxLength={20} autoComplete="tel" />
+        <button className={submit}>{t("Find my order", "ಆರ್ಡರ್ ಹುಡುಕಿ")}</button>
+      </ActionForm>
+      <div className="flex flex-col items-start text-base">
+        {signedIn ? (
+          <Link href="/account" className={`${link} min-h-11 inline-flex items-center`}>{t("See all the orders in your account", "ನಿಮ್ಮ ಖಾತೆಯ ಎಲ್ಲಾ ಆರ್ಡರ್ ನೋಡಿ")}</Link>
+        ) : (
+          <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Have an account?", "ಖಾತೆ ಇದೆಯೇ?")} <Link href="/account/login" className={link}>{t("Log in to see all your orders", "ಎಲ್ಲಾ ಆರ್ಡರ್ ನೋಡಲು ಲಾಗಿನ್ ಮಾಡಿ")}</Link></p>
+        )}
+        <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Lost the number?", "ಸಂಖ್ಯೆ ಕಳೆದುಹೋಯಿತೇ?")} <Link href="/policies/contact" className={link}>{t("Write to us", "ನಮಗೆ ಬರೆಯಿರಿ")}</Link></p>
+      </div>
     </AuthPage>
   );
 }

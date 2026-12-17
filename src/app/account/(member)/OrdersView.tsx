@@ -4,24 +4,11 @@ import Link from "next/link";
 import React from "react";
 import { link, quiet, submit, useWords } from "@/app/account/ui";
 import { OrderAgain } from "@/components/OrderButtons";
-import { ItemsPlate, Journey, useItemName } from "@/components/OrderParts";
+import { ItemsPlate, Journey, ORDER_LABELS, useItemName, usePlanName } from "@/components/OrderParts";
 import { Bowl, ServingPlate } from "@/components/ServingPlate";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import type { OrderItem } from "@/lib/orders";
 import type { BoxView, OrderView } from "./page";
-
-/** The short names from `orderLabel`, as shown here. */
-const LABELS: Record<string, [string, string]> = {
-  refunded: ["Refunded", "ಹಣ ಮರಳಿಸಲಾಗಿದೆ"],
-  "cancelled, refund due": ["Cancelled, refund due", "ರದ್ದಾಗಿದೆ, ಹಣ ಮರಳಿ ಬರಲಿದೆ"],
-  cancelled: ["Cancelled", "ರದ್ದಾಗಿದೆ"],
-  confirmed: ["Confirmed", "ಖಚಿತವಾಗಿದೆ"],
-  "pay on delivery": ["Order placed", "ಆರ್ಡರ್ ಬಂದಿದೆ"],
-  "payment not received": ["Payment not received", "ಹಣ ಬಂದಿಲ್ಲ"],
-  packed: ["Packed", "ಪ್ಯಾಕ್ ಆಗಿದೆ"],
-  "on its way": ["On its way", "ದಾರಿಯಲ್ಲಿದೆ"],
-  delivered: ["Delivered", "ತಲುಪಿದೆ"],
-};
 
 const BOX_STATUS: Record<string, [string, string]> = {
   created: ["The payment is not set up yet.", "ಪಾವತಿ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ."],
@@ -52,7 +39,7 @@ function OpenOrder({ order }: { order: OrderView }) {
   const { kn, t } = useWords();
   const name = useItemName();
   const whatsapp = order.waiting && order.channel === "whatsapp";
-  const title = whatsapp ? t("One step left", "ಒಂದೇ ಹೆಜ್ಜೆ ಬಾಕಿ") : t(...LABELS[order.label]);
+  const title = whatsapp ? t("One step left", "ಒಂದೇ ಹೆಜ್ಜೆ ಬಾಕಿ") : t(...ORDER_LABELS[order.label]);
   const cash = order.channel === "cod" && !order.paid;
   const message = whatsapp
     ? t("Send us this order on WhatsApp, and we will confirm it there.", "ಈ ಆರ್ಡರ್ ಅನ್ನು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳಿಸಿ. ಅಲ್ಲೇ ಖಚಿತಪಡಿಸುತ್ತೇವೆ.")
@@ -95,7 +82,7 @@ function PastOrder({ order }: { order: OrderView }) {
       <div>
         <p className="text-lg leading-snug font-medium">{order.items.map((item) => `${item.quantity}\u00a0×\u00a0${name(item)}`).join(", ")}</p>
         <p className="mt-1 text-base text-[#5A5048]">
-          {t(...LABELS[order.label])}, {kn ? order.placed.kn : order.placed.en}, ₹{order.total}
+          {t(...ORDER_LABELS[order.label])}, {kn ? order.placed.kn : order.placed.en}, ₹{order.total}
           {order.channel === "subscription" && t(", from your monthly box", ", ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಯಿಂದ")}
         </p>
       </div>
@@ -108,12 +95,13 @@ function PastOrder({ order }: { order: OrderView }) {
 }
 
 function MonthlyBox({ box }: { box: BoxView }) {
+  const planName = usePlanName();
   const { kn, t } = useWords();
   return (
     <article className="flex flex-col sm:flex-row sm:items-center gap-x-10 gap-y-5">
       <ItemsPlate items={box.items} className="shrink-0 w-44 md:w-56 max-sm:mx-auto" />
       <div>
-        <h3 className={`text-2xl md:text-3xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`}>{box.name}</h3>
+        <h3 className={`text-2xl md:text-3xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`}>{planName(box.name)}</h3>
         <p className="mt-1 text-lg">{t(`₹${box.monthlyTotal} a month for ${box.tenure} months`, `ತಿಂಗಳಿಗೆ ₹${box.monthlyTotal}, ${box.tenure} ತಿಂಗಳು`)}</p>
         <p className="mt-1 text-base text-[#5A5048]">{BOX_STATUS[box.status] ? t(...BOX_STATUS[box.status]) : box.status}</p>
         <Link href={`/subscription/${box.id}`} className={`${quiet} mt-4`}>{box.status === "created" ? t("Finish setting it up", "ಸಿದ್ಧತೆ ಪೂರ್ಣಗೊಳಿಸಿ") : t("See or change your box", "ಪೆಟ್ಟಿಗೆ ನೋಡಿ, ಬದಲಿಸಿ")}</Link>
@@ -140,6 +128,7 @@ function NothingYet() {
 }
 
 export function OrdersView({ orders, boxes, page, older }: { orders: OrderView[]; boxes: BoxView[]; page: number; older: boolean }) {
+  const planName = usePlanName();
   const { kn, t } = useWords();
   const heading = `text-3xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`;
   const open = orders.filter((order) => order.open);
@@ -179,7 +168,7 @@ export function OrdersView({ orders, boxes, page, older }: { orders: OrderView[]
           <ul className="mt-2 text-base">
             {ended.map((box) => (
               <li key={box.id} className="min-h-11 flex flex-wrap items-center gap-x-2">
-                <Link href={`/subscription/${box.id}`} className={`${link} min-h-11 inline-flex items-center`}>{box.name}</Link>
+                <Link href={`/subscription/${box.id}`} className={`${link} min-h-11 inline-flex items-center`}>{planName(box.name)}</Link>
                 <span className="text-[#5A5048]">{(BOX_STATUS[box.status] ? t(...BOX_STATUS[box.status]) : box.status).replace(/\.$/, "")}, {kn ? box.started.kn : box.started.en}</span>
               </li>
             ))}

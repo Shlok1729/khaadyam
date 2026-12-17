@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getUser } from "@/lib/account";
 import { dayAndTime, shortDay } from "@/lib/dates";
-import { getOrder, Order, refreshOrder } from "@/lib/orders";
+import { addressFor, getOrder, Order, refreshOrder } from "@/lib/orders";
 import { paymentsEnabled, publicKey } from "@/lib/razorpay";
 import { whatsappLink } from "@/lib/site";
 import { OrderPageView } from "./OrderPageView";
@@ -13,7 +13,6 @@ function orderPage(order: Order, mine: boolean, signedIn: boolean) {
   const { history } = order;
   const unpaid = order.payment_status === "pending" || order.payment_status === "failed";
   const open = unpaid && order.status === "new";
-  const { name, phone, line1, line2, city, state, pincode } = order.customer;
   const received = order.paid_at && order.channel !== "cod" ? order.paid_at : order.created_at;
   return {
     id: order.id,
@@ -35,8 +34,7 @@ function orderPage(order: Order, mine: boolean, signedIn: boolean) {
     canCancel: order.status === "new" && order.channel !== "subscription" && order.payment_status !== "refunded",
     tracking: order.tracking,
     trackingUrl: order.tracking_url,
-    // Order links get shared, so only its owner sees the whole address and number.
-    address: mine ? { name, phone, lines: [[line1, line2].filter(Boolean).join(", "), `${city}, ${state} ${pincode}`] } : { name, phone: phone.slice(-4), lines: [`${city} ${pincode}`] },
+    address: addressFor(order.customer, mine),
     mine,
     signedIn,
     claimable: !order.user_id,
