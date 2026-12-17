@@ -6,10 +6,10 @@ import { onScroll } from "@/components/ScrollEffects";
 // Figures in the style of village wall painting: white rice paste on red earth,
 // with bodies made of two triangles. Feet stand on y = 0 and people are about 100 tall.
 
-const line = { fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const n = (value: number) => value.toFixed(1); // the same text on the server and in the browser
+export const line = { fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+export const n = (value: number) => value.toFixed(1); // the same text on the server and in the browser
 
-function Standing({ x, flip, bun = true, walking, children }: { x: number; flip?: boolean; bun?: boolean; walking?: boolean; children?: React.ReactNode }) {
+export function Standing({ x, flip, bun = true, walking, children }: { x: number; flip?: boolean; bun?: boolean; walking?: boolean; children?: React.ReactNode }) {
   return (
     <g transform={`translate(${x} 0)${flip ? " scale(-1 1)" : ""}`} fill="currentColor">
       <circle cy="-88" r="7" />
@@ -23,7 +23,7 @@ function Standing({ x, flip, bun = true, walking, children }: { x: number; flip?
   );
 }
 
-function Pounding({ x }: { x: number }) {
+export function Pounding({ x }: { x: number }) {
   return (
     <g transform={`translate(${x} 0)`}>
       {[-1, 1].map((side) => (
@@ -40,7 +40,7 @@ function Pounding({ x }: { x: number }) {
   );
 }
 
-function Grinding({ x }: { x: number }) {
+export function Grinding({ x }: { x: number }) {
   return (
     <g transform={`translate(${x} 0)`} fill="currentColor">
       <circle cx="-20" cy="-66" r="7" /><circle cx="-29" cy="-69" r="4" />
@@ -56,7 +56,7 @@ function Grinding({ x }: { x: number }) {
   );
 }
 
-function Carrying({ x }: { x: number }) {
+export function Carrying({ x }: { x: number }) {
   return (
     <Standing x={x} walking bun={false}>
       <path d="M-11-98H11L7-95H-7Z" />
@@ -67,7 +67,7 @@ function Carrying({ x }: { x: number }) {
   );
 }
 
-function Bull({ x }: { x: number }) {
+export function Bull({ x }: { x: number }) {
   return (
     <g transform={`translate(${x} 0)`} fill="currentColor">
       <path d="M-38-58L4-36 -38-26Z" /><path d="M38-62L-4-38 36-26Z" />
@@ -79,7 +79,7 @@ function Bull({ x }: { x: number }) {
   );
 }
 
-function Palm({ x, height = 120 }: { x: number; height?: number }) {
+export function Palm({ x, height = 120 }: { x: number; height?: number }) {
   return (
     <g transform={`translate(${x} 0)`}>
       <path d={`M0 0Q8-${height / 2} 0-${height}`} {...line} strokeWidth={4} />
@@ -94,7 +94,7 @@ function Palm({ x, height = 120 }: { x: number; height?: number }) {
   );
 }
 
-function House({ x }: { x: number }) {
+export function House({ x }: { x: number }) {
   return (
     <g transform={`translate(${x} 0)`}>
       <path d="M-46-52L0-92 46-52ZM-36-52V0H36V-52M-10 0V-32H10V0" {...line} />
@@ -104,7 +104,7 @@ function House({ x }: { x: number }) {
   );
 }
 
-function Jars({ x, count = 3 }: { x: number; count?: number }) {
+export function Jars({ x, count = 3 }: { x: number; count?: number }) {
   return (
     <g transform={`translate(${x} 0)`} fill="currentColor">
       {Array.from({ length: count }, (_, i) => (

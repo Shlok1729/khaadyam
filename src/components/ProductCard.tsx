@@ -9,19 +9,19 @@ import { Product } from "@/data/catalog";
 
 /** A small card. Amma's note and the rest are in the quick view and on the product page. */
 export function ProductCard({ prod, onAdded }: { prod: Product; onAdded: (message: string) => void }) {
-  const { lang, addToPlate, addToCustomList, customList, setActiveProductModal, isSoldOut } = useKhaadyam();
+  const { lang, addToPlate, addToCustomList, customList, openProduct, isSoldOut } = useKhaadyam();
   const kn = lang === "kn";
   const variant = prod.variants[0];
   const soldOut = isSoldOut(prod.id);
   const title = kn ? prod.kannadaTitle : prod.title;
   const inMonthly = customList.find((item) => item.variant.id === variant.id)?.quantity;
-  const monthlyLabel = kn ? "ತಿಂಗಳ ಪಟ್ಟಿಗೆ ಸೇರಿಸಿ" : "Add to monthly list";
+  const monthlyLabel = kn ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ ಸೇರಿಸಿ" : "Add to monthly box";
 
   return (
     <article className="group flex flex-col gap-3">
       <button
         type="button"
-        onClick={() => setActiveProductModal(prod)}
+        onClick={(event) => openProduct(prod, event.currentTarget)}
         aria-label={`${kn ? "ವಿವರ ನೋಡಿ" : "Quick view"}: ${title}`}
         className="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#EFE5D6] cursor-pointer"
       >
@@ -66,7 +66,7 @@ export function ProductCard({ prod, onAdded }: { prod: Product; onAdded: (messag
             aria-label={`${monthlyLabel}: ${title}${inMonthly ? ` (${inMonthly})` : ""}`}
             onClick={() => {
               addToCustomList(prod, variant);
-              onAdded(kn ? `${title} ತಿಂಗಳ ಪಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ!` : `Added ${title} to your monthly list`);
+              onAdded(kn ? `${title} ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!` : `Added ${title} to your monthly box`);
             }}
             className="relative w-11 h-11 shrink-0 rounded-full border border-[#5F252D]/40 hover:bg-[#E9DFCE] text-[#5F252D] transition-smooth flex items-center justify-center cursor-pointer"
           >

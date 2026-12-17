@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Storefront } from "@/app/api/storefront/route";
 import { buildCatalog, Catalog, CustomerMemory, linesForProducts, MealPlate, Product, ProductVariant } from "@/data/catalog";
+import { flyBowl } from "@/lib/bowl-flight";
 import { Line, MAX_QUANTITY, quoteOrder, quoteSubscription, ResolvedLine, Tenure } from "@/lib/pricing";
 import { usePersisted } from "@/lib/usePersisted";
 
@@ -32,11 +33,14 @@ interface KhaadyamContextType {
   setLang: (lang: Lang) => void;
 
   activeProductModal: Product | null;
-  setActiveProductModal: (prod: Product | null) => void;
+  /** Opens the quick view. `from` is what was tapped: a picture inside it flies into the view, and back on closing. */
+  openProduct: (product: Product, from?: Element) => void;
+  /** `still` closes without the bowl flying back. */
+  closeProduct: (options?: { still?: boolean }) => void;
 
   // Subscription builder
   customList: ResolvedLine[];
-  addToCustomList: (product: Product, variant: ProductVariant) => void;
+  addToCustomList: (product: Product, variant: ProductVariant, quantity?: number) => void;
   updateCustomListQuantity: (variantId: string, quantity: number) => void;
   subscriptionTenure: Tenure;
   setSubscriptionTenure: (tenure: Tenure) => void;
@@ -92,6 +96,7 @@ export function KhaadyamProvider({ initialProducts, children }: { initialProduct
 
   const [isPlateOpen, setIsPlateOpen] = useState(false);
   const [activeProductModal, setActiveProductModal] = useState<Product | null>(null);
+  const tapped = useRef<HTMLElement | null>(null);
   const [storefront, setStorefront] = useState<Storefront | null>(null);
 
   useEffect(() => {
@@ -145,10 +150,19 @@ export function KhaadyamProvider({ initialProducts, children }: { initialProduct
         lang,
         setLang,
         activeProductModal,
-        setActiveProductModal,
+        openProduct: (product, from) => {
+          tapped.current = from?.querySelector("img") ?? null;
+          flyBowl(() => setActiveProductModal(product), { from: tapped.current });
+        },
+        closeProduct: ({ still = false } = {}) => {
+          if (!activeProductModal) return;
+          const close = () => setActiveProductModal(null);
+          if (still) close();
+          else flyBowl(close, { to: () => tapped.current });
+        },
         customList,
-        addToCustomList: (_product, variant) =>
-          setCustomLines((prev) => withAdded(prev, [{ variantId: variant.id, quantity: 1 }])),
+        addToCustomList: (_product, variant, quantity = 1) =>
+          setCustomLines((prev) => withAdded(prev, [{ variantId: variant.id, quantity }])),
         updateCustomListQuantity: (variantId, quantity) =>
           setCustomLines((prev) => withQuantity(prev, variantId, quantity)),
         subscriptionTenure,

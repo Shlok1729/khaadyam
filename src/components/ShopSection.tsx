@@ -67,7 +67,7 @@ export function ShopSection() {
 
 /** The meals by name, with the chosen one served on a plate beside them. */
 function Meals({ onAdded }: { onAdded: (message: string) => void }) {
-  const { addMealToPlate, isSoldOut, catalog, lang, setActiveProductModal } = useKhaadyam();
+  const { addMealToPlate, isSoldOut, catalog, lang, openProduct } = useKhaadyam();
   const [mealId, setMealId] = useState(catalog.meals[0]?.id);
   const kn = lang === "kn";
   const meal = catalog.meals.find((m) => m.id === mealId) ?? catalog.meals[0];
@@ -113,7 +113,7 @@ function Meals({ onAdded }: { onAdded: (message: string) => void }) {
             key={meal.id}
             products={products}
             label={(p) => (kn ? p.kannadaTitle : p.title)}
-            onOpen={setActiveProductModal}
+            onOpen={openProduct}
             className="z-10 w-[88%] max-w-[27rem] mx-auto"
           />
           <div className="relative z-10 flex flex-col gap-5" aria-live="polite">
@@ -124,7 +124,7 @@ function Meals({ onAdded }: { onAdded: (message: string) => void }) {
             <ul className="grid sm:grid-cols-2 gap-x-10">
               {products.map((p) => (
                 <li key={p.id}>
-                  <button type="button" onClick={() => setActiveProductModal(p)} className="w-full min-h-11 py-2 flex items-baseline justify-between gap-3 text-left border-b border-[#FFF6E4]/25 cursor-pointer hover:border-[#FFCF70]">
+                  <button type="button" onClick={() => openProduct(p)} className="w-full min-h-11 py-2 flex items-baseline justify-between gap-3 text-left border-b border-[#FFF6E4]/25 cursor-pointer hover:border-[#FFCF70]">
                     <span className="font-medium">{kn ? p.kannadaTitle : p.title}</span>
                     <span className="text-sm whitespace-nowrap">{p.variants[0].weight} · ₹{p.variants[0].price}</span>
                   </button>

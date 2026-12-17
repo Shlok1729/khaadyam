@@ -22,7 +22,7 @@ export function seat(index: number, count: number, radius: number): React.CSSPro
 }
 
 /** A brass plate with a bowl for each product. Each bowl opens that product. */
-export function ServingPlate({ products, label, onOpen, className = "" }: { products: Product[]; label: (product: Product) => string; onOpen: (product: Product) => void; className?: string }) {
+export function ServingPlate({ products, label, onOpen, className = "" }: { products: Product[]; label: (product: Product) => string; onOpen: (product: Product, from: Element) => void; className?: string }) {
   const count = products.length;
   const size = count > 4 ? 43 : count === 4 ? 50 : 54;
   return (
@@ -32,12 +32,13 @@ export function ServingPlate({ products, label, onOpen, className = "" }: { prod
         <button
           key={product.id}
           type="button"
-          onClick={() => onOpen(product)}
+          onClick={(event) => onOpen(product, event.currentTarget)}
           aria-label={label(product)}
           className="absolute rounded-full cursor-pointer group"
           style={{ ...(count === 1 ? { left: "50%", top: "50%" } : seat(index, count, count > 4 ? 30 : count === 4 ? 25 : 22.5)), width: `${size * 0.69}%`, height: `${size * 0.69}%`, translate: "-50% -50%" }}
         >
-          <span className="serve absolute -inset-[22.5%]" style={{ animationDelay: `${index * 110}ms` }}>
+          {/* Only the round button takes taps: this picture is wider, and its shadow lies over the next bowl. */}
+          <span className="serve absolute -inset-[22.5%] pointer-events-none" style={{ animationDelay: `${index * 110}ms` }}>
             <Image src={bowlPicture(product)} alt="" fill sizes="(min-width: 1024px) 270px, 45vw" className="transition-transform duration-500 group-hover:scale-105" />
           </span>
         </button>
