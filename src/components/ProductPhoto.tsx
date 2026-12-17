@@ -1,21 +1,27 @@
+"use client";
+
 import Image from "next/image";
-import { artFor, FoodBowl } from "@/components/FoodBowl";
+import { bowlPicture } from "@/components/ServingPlate";
+import { useKhaadyam } from "@/context/KhaadyamContext";
 import { Product } from "@/data/catalog";
-import images from "@/data/product-images.json";
+import { productImage } from "@/lib/product-image";
 
-/** The photo added in /admin, or else a file in public/products. */
-export const productImage = (product: Product): string | undefined =>
-  product.image ?? (images as Record<string, string>)[product.id];
-
-/** The product's photo, or a drawn bowl of it until one is added. */
+/** The product's photo, or a rendered bowl of it until one is added. */
 export function ProductPhoto({ product, sizes }: { product: Product; sizes: string }) {
   const src = productImage(product);
   if (src) {
     return <Image src={src} alt={product.title} fill sizes={sizes} className="object-cover" />;
   }
+  return <Image src={bowlPicture(product)} alt="" fill sizes={sizes} className="object-contain scale-[1.16]" />;
+}
+
+/** Says that rendered pictures are not photos. Shows nothing once every product here has its own photo. */
+export function PictureNote({ products, className = "" }: { products: Product[]; className?: string }) {
+  const { lang } = useKhaadyam();
+  if (products.every(productImage)) return null;
   return (
-    <div className="absolute inset-0 flex items-center justify-center">
-      <FoodBowl art={artFor(product)} className="h-[82%] max-h-64 drop-shadow-lg" />
-    </div>
+    <p className={`text-xs text-[#6B6157] ${className}`}>
+      {lang === "kn" ? "ಇವು ಚಿತ್ರಣಗಳು, ಫೋಟೋಗಳಲ್ಲ. ನಿಜವಾದ ಪದಾರ್ಥ ಬೇರೆಯಾಗಿ ಕಾಣಬಹುದು." : "Pictures are illustrations, not photos. What you receive may look different."}
+    </p>
   );
 }

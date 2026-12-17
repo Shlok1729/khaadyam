@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowDown } from "lucide-react";
-import { seat } from "@/components/FoodBowl";
+import { seat } from "@/components/ServingPlate";
 import { onScroll } from "@/components/ScrollEffects";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { FOOD_FAMILIES } from "@/data/catalog";
@@ -23,7 +23,8 @@ export function ThaliSection() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     return onScroll(() => {
-      const box = section.current!.getBoundingClientRect();
+      if (!section.current) return; // leaving the page
+      const box = section.current.getBoundingClientRect();
       const progress = Math.min(1, Math.max(0, (80 - box.top) / (box.height - window.innerHeight)));
       setStage(box.top > window.innerHeight * 0.4 ? 0 : Math.min(COUNT + 1, 1 + Math.floor(progress * (COUNT + 1))));
     });

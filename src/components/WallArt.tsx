@@ -138,7 +138,7 @@ export function Frieze({ className = "" }: { className?: string }) {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     return onScroll(() => {
-      if (window.scrollY < window.innerHeight * 2) strip.current!.style.transform = `translateX(${(-window.scrollY * 0.45).toFixed(1)}px)`;
+      if (strip.current && window.scrollY < window.innerHeight * 2) strip.current.style.transform = `translateX(${(-window.scrollY * 0.45).toFixed(1)}px)`;
     });
   }, []);
   return (

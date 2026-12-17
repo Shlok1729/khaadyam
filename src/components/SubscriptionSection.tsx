@@ -50,7 +50,7 @@ export function SubscriptionSection() {
       .join(" + ");
 
   return (
-    <section id="subscribe" className="w-full py-20 md:py-28 px-4 md:px-8 text-[#1D1A17] border-t border-b border-[#D9CFBF]/70">
+    <section id="subscribe" className="w-full py-20 md:py-28 px-4 md:px-8 text-[#1D1A17] border-b border-[#D9CFBF]/70">
       {toast}
 
       <div className="max-w-7xl mx-auto flex flex-col gap-10">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductDetail } from "@/components/ProductDetail";
-import { productImage } from "@/components/ProductPhoto";
+import { productImage } from "@/lib/product-image";
 import { loadProducts } from "@/lib/products";
 import { SITE } from "@/lib/site";
 

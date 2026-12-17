@@ -1,0 +1,47 @@
+import Image from "next/image";
+import React from "react";
+import { Product } from "@/data/catalog";
+
+// Rendered pictures in public/thali: one for each family, and one for each product listed here.
+const OWN_PICTURE = new Set([
+  "lime-chutney", "red-chutney", "ginger-chutney", "karindi-chutney", "masala-khara", "tamarind-chutney", "methi-chutney", "garlic-chutney",
+  "groundnut-chatnipudi", "bengal-gram-chatnipudi", "niger-seed-chatnipudi", "flax-seed-chatnipudi",
+  "rasam-powder", "sambar-powder", "puliogare-mixture", "bisi-bele-bath-mixture", "vangi-bath-mixture",
+  "badam-powder", "ragi-malt", "multigrain-malt",
+  "rice-papad", "urad-dal-papad", "green-gram-papad", "multigrain-papad", "sandige",
+  "mango-pickle", "nipattu", "kodbale", "palak-strips", "karad-kaddi",
+]);
+
+/** A bowl of the product, or of its family for products added later. The bowl fills 69% of the picture; the rest is its shadow. */
+export const bowlPicture = (product: Pick<Product, "id" | "familyId">) => `/thali/${OWN_PICTURE.has(product.id) ? product.id : product.familyId}.webp`;
+
+/** Where bowl `index` of `count` sits around a plate, as a CSS position of its centre. */
+export function seat(index: number, count: number, radius: number): React.CSSProperties {
+  const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
+  return { left: `${(50 + radius * Math.cos(angle)).toFixed(1)}%`, top: `${(50 + radius * Math.sin(angle)).toFixed(1)}%` };
+}
+
+/** A brass plate with a bowl for each product. Each bowl opens that product. */
+export function ServingPlate({ products, label, onOpen, className = "" }: { products: Product[]; label: (product: Product) => string; onOpen: (product: Product) => void; className?: string }) {
+  const count = products.length;
+  const size = count > 4 ? 43 : count === 4 ? 50 : 54;
+  return (
+    <div className={`relative aspect-square ${className}`}>
+      <Image src="/thali/tray.webp" alt="" width={1200} height={1200} sizes="(min-width: 1024px) 560px, 95vw" className="absolute -inset-[7.8%] w-[115.6%] h-[115.6%] max-w-none" />
+      {products.map((product, index) => (
+        <button
+          key={product.id}
+          type="button"
+          onClick={() => onOpen(product)}
+          aria-label={label(product)}
+          className="absolute rounded-full cursor-pointer group"
+          style={{ ...(count === 1 ? { left: "50%", top: "50%" } : seat(index, count, count > 4 ? 30 : count === 4 ? 25 : 22.5)), width: `${size * 0.69}%`, height: `${size * 0.69}%`, translate: "-50% -50%" }}
+        >
+          <span className="serve absolute -inset-[22.5%]" style={{ animationDelay: `${index * 110}ms` }}>
+            <Image src={bowlPicture(product)} alt="" fill sizes="(min-width: 1024px) 270px, 45vw" className="transition-transform duration-500 group-hover:scale-105" />
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}

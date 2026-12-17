@@ -3,7 +3,7 @@
 import Link from "next/link";
 import React, { useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
-import { ProductPhoto } from "@/components/ProductPhoto";
+import { PictureNote, ProductPhoto } from "@/components/ProductPhoto";
 import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { FOOD_FAMILIES, Product } from "@/data/catalog";
@@ -29,8 +29,11 @@ export function ProductDetail({ initial }: { initial: Product }) {
         {family && <span>/ {kn ? family.kannadaName : family.name}</span>}
       </nav>
       <div className="grid md:grid-cols-2 gap-8 md:gap-14">
+        <div className="flex flex-col gap-3">
         <div className="relative aspect-square rounded-3xl overflow-hidden bg-gradient-to-br from-[#F5EDE3] to-[#E5D7C6] border border-[#D9CFBF]">
           <ProductPhoto product={product} sizes="(min-width: 768px) 50vw, 100vw" />
+        </div>
+        <PictureNote products={[product]} />
         </div>
         <div className="flex flex-col gap-5">
           <h1 className="font-serif-brand text-4xl md:text-5xl text-[#1D1A17]">{title}</h1>
@@ -81,7 +84,7 @@ export function ProductDetail({ initial }: { initial: Product }) {
       {related.length > 0 && (
         <section className="mt-16">
           <h2 className="font-serif-brand text-2xl mb-6">{kn ? "ಇದೇ ವಿಭಾಗದಿಂದ" : "You may also like"}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-9 md:gap-x-6">
             {related.map((p) => <ProductCard key={p.id} prod={p} onAdded={showToast} />)}
           </div>
         </section>

@@ -3,10 +3,9 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
-import { ProductCard } from "@/components/ProductCard";
+import { FamilyPicker, ProductShelf } from "@/components/ProductShelf";
 import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-import { FOOD_FAMILIES } from "@/data/catalog";
 
 export function PantryBrowser() {
   const { customList, subscriptionTenure, monthlyAmount, catalog, lang } = useKhaadyam();
@@ -109,41 +108,7 @@ export function PantryBrowser() {
           </div>
 
           {/* 8 Food Family Filter Chips */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            <button
-              type="button"
-              onClick={() => setSelectedFamilyId("all")}
-              className={`px-4 py-2 rounded-full text-xs md:text-sm font-medium whitespace-nowrap transition-smooth cursor-pointer ${
-                selectedFamilyId === "all"
-                  ? "bg-[#5F252D] text-[#F4EFE6] shadow-xs"
-                  : "bg-[#FBF8F2] text-[#5A5048] border border-[#D9CFBF] hover:bg-[#E9DFCE]"
-              }`}
-            >
-              {lang === "kn" ? "ಎಲ್ಲಾ ೮ ವಿಭಾಗಗಳು" : "All 8 Families"}
-            </button>
-
-            {FOOD_FAMILIES.map((family) => {
-              const isSelected = selectedFamilyId === family.id;
-              return (
-                <button
-                  key={family.id}
-                  type="button"
-                  onClick={() => setSelectedFamilyId(family.id)}
-                  className={`px-4 py-2 rounded-full text-xs md:text-sm font-medium whitespace-nowrap transition-smooth cursor-pointer flex items-center gap-2 ${
-                    isSelected
-                      ? "bg-[#5F252D] text-[#F4EFE6] shadow-xs"
-                      : "bg-[#FBF8F2] text-[#5A5048] border border-[#D9CFBF] hover:bg-[#E9DFCE]"
-                  }`}
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: family.accentColor }}
-                  />
-                  <span>{lang === "kn" ? family.kannadaName : family.name}</span>
-                </button>
-              );
-            })}
-          </div>
+          <FamilyPicker offerAll value={selectedFamilyId} onChange={setSelectedFamilyId} />
 
           {/* Empty Search State or Product Grid */}
           {filteredProducts.length === 0 ? (
@@ -168,11 +133,7 @@ export function PantryBrowser() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProducts.map((prod) => (
-                <ProductCard key={prod.id} prod={prod} onAdded={showToast} />
-              ))}
-            </div>
+            <ProductShelf products={filteredProducts} onAdded={showToast} />
           )}
         </div>
       </section>

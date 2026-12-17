@@ -28,7 +28,6 @@ export function onScroll(update: () => void) {
  * Scroll effects for elements marked in the page:
  *   data-reveal         rises into place the first time it is seen
  *   data-reveal="post"  swings in like a card being put down
- *   data-pop            inside a revealed element, pops in after it
  *   data-drift="40"     moves this many pixels slower than the page
  * Nothing is hidden unless this script is running, so the page still works without it.
  */
@@ -48,11 +47,6 @@ export function ScrollEffects() {
           target.animate(
             [{ opacity: 0, transform: post ? "translate(60px, 80px) rotate(9deg)" : "translateY(48px)" }, { opacity: 1, transform: "none" }],
             { duration: post ? 1100 : 800, delay, easing: ease, fill: "backwards" }
-          );
-          target.querySelectorAll("[data-pop]").forEach((el, i) =>
-            el.animate([{ opacity: 0, transform: "translateY(-40px) scale(1.5)" }, { opacity: 1, transform: "none" }], {
-              duration: 550, delay: delay + 250 + i * 130, easing: ease, fill: "backwards",
-            })
           );
         }),
       { rootMargin: "0px 0px -8% 0px" }

@@ -176,6 +176,9 @@ section[id] {
   .wall-flame {
     animation: wall-flame 1.7s ease-in-out infinite alternate;
   }
+  .serve {
+    animation: serve 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
   .wall-turn {
     animation: wall-turn 160s linear infinite;
   }
@@ -212,5 +215,11 @@ section[id] {
 @keyframes wall-turn {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes serve {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.18);
   }
 }
