@@ -119,7 +119,7 @@ export function Jars({ x, count = 3 }: { x: number; count?: number }) {
 }
 
 /** Rows of triangles and dots, the usual edge of a painted wall. */
-function Border({ y, width, flip }: { y: number; width: number; flip?: boolean }) {
+export function Border({ y, width, flip }: { y: number; width: number; flip?: boolean }) {
   const steps = Array.from({ length: Math.ceil(width / 16) }, (_, i) => i * 16);
   return (
     <g transform={`translate(0 ${y})${flip ? " scale(1 -1)" : ""}`} fill="currentColor">

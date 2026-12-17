@@ -17,11 +17,15 @@ export function Field({ label, hint, ...props }: { label: string; hint?: string 
 }
 
 /** A form for a server action. It shows the reply and keeps what was typed if there is a problem. */
-export function ActionForm({ action, children, confirm, className = "flex flex-col gap-4" }: {
+export function ActionForm({ action, children, confirm, translate = (reply) => reply, once, className = "flex flex-col gap-4" }: {
   action: (form: FormData) => Promise<{ error?: string; ok?: string }>;
   children: React.ReactNode;
   /** Asked before sending. */
   confirm?: string;
+  /** Puts the reply in another language. */
+  translate?: (reply: string) => string;
+  /** Leaves only the reply once it has worked. */
+  once?: boolean;
   className?: string;
 }) {
   const [result, setResult] = useState<{ error?: string; ok?: string }>({});
@@ -42,9 +46,9 @@ export function ActionForm({ action, children, confirm, className = "flex flex-c
         });
       }}
     >
-      <fieldset disabled={pending} className="contents">{children}</fieldset>
-      {result.error && <p role="alert" className="text-sm text-[#B45431]">{result.error}</p>}
-      {result.ok && <p role="status" className="text-sm text-[#506D41]">{result.ok}</p>}
+      {!(once && result.ok) && <fieldset disabled={pending} className="contents">{children}</fieldset>}
+      {result.error && <p role="alert" className="px-4 py-3 rounded-xl bg-[#F6E1DA] text-base text-[#7A1F14]">{translate(result.error)}</p>}
+      {result.ok && <p role="status" className="px-4 py-3 rounded-xl bg-[#E6EBDC] text-base text-[#34491F]">{translate(result.ok)}</p>}
     </form>
   );
 }

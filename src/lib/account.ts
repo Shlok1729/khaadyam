@@ -93,6 +93,12 @@ export async function createResetPath(userId: string) {
   return `/account/reset?token=${token}`;
 }
 
+/** Whether a reset link can still be used. Looking does not use it up. */
+export async function resetLinkWorks(token: string) {
+  const [reset] = await query("SELECT 1 FROM password_resets WHERE token_hash = $1 AND expires_at > now()", [hashToken(token)]);
+  return Boolean(reset);
+}
+
 /** Uses up a reset link, changes the password and signs out every device. */
 export async function resetPassword(token: string, password: string): Promise<string | null> {
   const hash = await hashPassword(password);

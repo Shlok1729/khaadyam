@@ -34,7 +34,7 @@ const R = 560; // The ground is a circle this big, and people on it are about 10
 const On = ({ at, children }: { at: number; children: React.ReactNode }) => <g transform={`rotate(${at}) translate(0 ${-R})`}>{children}</g>;
 
 /** Someone sitting on the ground, with one arm out to the right. */
-const Sitting = ({ reach }: { reach: string }) => (
+export const Sitting = ({ reach }: { reach: string }) => (
   <g fill="currentColor">
     <circle cx="-20" cy="-66" r="7" /><circle cx="-29" cy="-69" r="4" />
     <path d="M-19-60L-18-55" {...line} /><path d="M-32-54L-5-52 -24-28Z" /><path d="M-24-30L-40-6H-8Z" />
