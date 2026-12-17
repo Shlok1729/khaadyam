@@ -87,7 +87,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/#subscribe" className="hover:text-white transition-colors duration-150">
-                  {lang === "kn" ? "ಹೆಜ್ಜೆ ಗುರುತು (The Step)" : "The Step (Tenure tracker)"}
+                  {lang === "kn" ? "ಜೊತೆಗೆ ಬರುವ ಉಡುಗೊರೆಗಳು" : "Gifts with your monthly box"}
                 </Link>
               </li>
               <li>

@@ -37,9 +37,7 @@ interface KhaadyamContextType {
   // Subscription builder
   customList: ResolvedLine[];
   addToCustomList: (product: Product, variant: ProductVariant) => void;
-  removeFromCustomList: (variantId: string) => void;
   updateCustomListQuantity: (variantId: string, quantity: number) => void;
-  updateCustomListItemVariant: (oldVariantId: string, newVariantId: string) => void;
   subscriptionTenure: Tenure;
   setSubscriptionTenure: (tenure: Tenure) => void;
   monthlyAmount: number;
@@ -151,15 +149,8 @@ export function KhaadyamProvider({ initialProducts, children }: { initialProduct
         customList,
         addToCustomList: (_product, variant) =>
           setCustomLines((prev) => withAdded(prev, [{ variantId: variant.id, quantity: 1 }])),
-        removeFromCustomList: (variantId) => setCustomLines((prev) => without(prev, variantId)),
         updateCustomListQuantity: (variantId, quantity) =>
           setCustomLines((prev) => withQuantity(prev, variantId, quantity)),
-        updateCustomListItemVariant: (oldVariantId, newVariantId) =>
-          setCustomLines((prev) => {
-            const current = prev.find((l) => l.variantId === oldVariantId);
-            if (!current || oldVariantId === newVariantId) return prev;
-            return withAdded(without(prev, oldVariantId), [{ variantId: newVariantId, quantity: current.quantity }]);
-          }),
         subscriptionTenure,
         setSubscriptionTenure,
         monthlyAmount: quoteSubscription(customList, subscriptionTenure).total,
