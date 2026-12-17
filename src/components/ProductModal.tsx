@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { FOOD_FAMILIES, ProductVariant } from "@/data/catalog";
+import Link from "next/link";
 import { X, Plus, Sparkles, ShoppingBag } from "lucide-react";
+import { ProductPhoto } from "@/components/ProductPhoto";
 
 export function ProductModal() {
   const {
@@ -11,6 +13,7 @@ export function ProductModal() {
     setActiveProductModal,
     addToPlate,
     addToCustomList,
+    isSoldOut,
     lang,
   } = useKhaadyam();
 
@@ -20,10 +23,10 @@ export function ProductModal() {
   if (!activeProductModal) return null;
 
   const prod = activeProductModal;
+  const soldOut = isSoldOut(prod.id);
   const family = FOOD_FAMILIES.find((f) => f.id === prod.familyId);
   const activeVariant: ProductVariant =
     prod.variants.find((v) => v.id === selectedVariantId) ||
-    prod.variants[1] ||
     prod.variants[0];
 
   const handleAddToPlate = () => {
@@ -43,6 +46,8 @@ export function ProductModal() {
       <div
         className="bg-[#FAF9F5] border border-[#D9CFBF] w-full max-w-2xl rounded-3xl p-6 md:p-8 flex flex-col gap-6 relative max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200"
         role="dialog"
+        aria-modal="true"
+        aria-label={prod.title}
       >
         {/* Close Button */}
         <button
@@ -64,6 +69,10 @@ export function ProductModal() {
           <span className="text-[#1D1A17] font-medium truncate">
             {lang === "kn" ? prod.kannadaTitle : prod.title}
           </span>
+        </div>
+
+        <div className="relative h-52 shrink-0 rounded-2xl overflow-hidden bg-[#EFE5D8]">
+          <ProductPhoto product={prod} lang={lang} sizes="(min-width: 768px) 620px, 100vw" />
         </div>
 
         {/* Product Identity */}
@@ -89,12 +98,12 @@ export function ProductModal() {
             <span>{lang === "kn" ? "ಅಮ್ಮನ ಮಾತು" : "Amma's note"}</span>
           </div>
           <p className="text-sm md:text-base text-[#1D1A17] leading-relaxed">
-            "{prod.ammaNote}"
+            {lang === "kn" ? prod.ammaNote : prod.ammaNoteEn}
           </p>
         </div>
 
         {/* Serving Suggestions (Goes with) */}
-        <div className="flex flex-col gap-2">
+        {prod.goesWith.length > 0 && <div className="flex flex-col gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#6B6157]">
             {lang === "kn" ? "ಇದರೊಂದಿಗೆ ಸವಿಯಿರಿ:" : "Goes with your plate:"}
           </span>
@@ -108,21 +117,20 @@ export function ProductModal() {
               </span>
             ))}
           </div>
-        </div>
+        </div>}
 
-        {/* Ingredients */}
-        <div className="flex flex-col gap-1 text-xs text-[#5A5048]">
-          <span className="font-semibold text-[#1D1A17]">
-            {lang === "kn" ? "ನೈಸರ್ಗಿಕ ಸಾಮಗ್ರಿಗಳು:" : "Hand-ground Ingredients:"}
-          </span>
-          <p>{prod.ingredients}</p>
-        </div>
+        {prod.ingredients && (
+          <div className="flex flex-col gap-1 text-xs text-[#5A5048]">
+            <span className="font-semibold text-[#1D1A17]">{lang === "kn" ? "ಸಾಮಗ್ರಿಗಳು:" : "Ingredients:"}</span>
+            <p>{prod.ingredients}</p>
+          </div>
+        )}
 
         {/* Size / Weight Selector & Price */}
         <div className="flex flex-col gap-3 pt-2 border-t border-[#D9CFBF]/60">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-[#1D1A17]">
-              {lang === "kn" ? "ತೂಕದ ಆಯ್ಕೆ:" : "Select weight variant:"}
+              {lang === "kn" ? "ಪ್ಯಾಕ್:" : "Pack size:"}
             </span>
             <div className="flex items-baseline gap-2">
               <span className="font-serif-brand text-2xl text-[#5F252D] font-semibold">
@@ -165,11 +173,14 @@ export function ProductModal() {
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <button
             onClick={handleAddToPlate}
-            className="flex-1 bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3.5 rounded-full text-sm font-medium transition-smooth flex items-center justify-center gap-2 cursor-pointer shadow-md"
+            disabled={soldOut}
+            className="flex-1 bg-[#5F252D] hover:bg-[#461920] disabled:bg-[#A89C8E] disabled:cursor-not-allowed text-[#F4EFE6] py-3.5 rounded-full text-sm font-medium transition-smooth flex items-center justify-center gap-2 cursor-pointer shadow-md"
           >
             <ShoppingBag className="w-4 h-4 text-[#EADCD8]" />
             <span>
-              {lang === "kn"
+              {soldOut
+                ? lang === "kn" ? "ಖಾಲಿಯಾಗಿದೆ" : "Sold out"
+                : lang === "kn"
                 ? `ತಟ್ಟೆಗೆ ಹಾಕಿ (₹${activeVariant.price})`
                 : `Add to plate (₹${activeVariant.price})`}
             </span>
@@ -177,7 +188,8 @@ export function ProductModal() {
 
           <button
             onClick={handleAddToCustomList}
-            className="flex-1 bg-transparent hover:bg-[#E9DFCE] text-[#5F252D] border border-[#5F252D] py-3.5 rounded-full text-xs font-semibold transition-smooth flex items-center justify-center gap-2 cursor-pointer"
+            disabled={soldOut}
+            className="disabled:opacity-40 flex-1 bg-transparent hover:bg-[#E9DFCE] text-[#5F252D] border border-[#5F252D] py-3.5 rounded-full text-xs font-semibold transition-smooth flex items-center justify-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>
@@ -187,6 +199,13 @@ export function ProductModal() {
             </span>
           </button>
         </div>
+        <Link
+          href={`/product/${prod.slug}`}
+          onClick={() => setActiveProductModal(null)}
+          className="text-center text-xs text-[#5F252D] underline underline-offset-4"
+        >
+          {lang === "kn" ? "ಪೂರ್ಣ ಪುಟ ನೋಡಿ" : "Open the full page"}
+        </Link>
       </div>
     </div>
   );

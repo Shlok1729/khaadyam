@@ -1,28 +1,35 @@
 {
-  "name": "temp-app",
+  "name": "khaadyam",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "predev": "node scripts/sync-images.mjs",
+    "prebuild": "node scripts/sync-images.mjs",
+    "test": "node scripts/sync-images.mjs && node --test tests/store.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
     "lucide-react": "^1.54.0",
-    "next": "16.4.0",
+    "next": "16.5.2",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.5.2",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

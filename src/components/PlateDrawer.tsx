@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
+import Link from "next/link";
+import { ArrowRight, Minus, Plus, Trash2, X } from "lucide-react";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-import { PRODUCTS } from "@/data/catalog";
-import { X, Plus, Minus, Trash2, ArrowRight, MessageCircle, MapPin, Phone } from "lucide-react";
+
+const SUGGESTIONS = ["rice-papad", "lime-pickle", "groundnut-chatnipudi", "chakkuli"];
 
 export function PlateDrawer() {
   const {
@@ -19,36 +21,18 @@ export function PlateDrawer() {
     boxNote,
     setBoxNote,
     addToPlate,
-    setIsUpiModalOpen,
+    isSoldOut,
+    catalog,
     lang,
   } = useKhaadyam();
 
-  // Address and phone inputs saved in component state
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-
   if (!isPlateOpen) return null;
 
-  // Suggestion item: Kaadu Amtekayi Pickle
-  const suggestedProduct = PRODUCTS[4];
-
-  const handleWhatsAppCheckout = () => {
-    const itemsList = plateItems
-      .map(
-        (i) => `• ${lang === "kn" ? i.product.kannadaTitle : i.product.title} (${i.variant.weight}) x ${i.quantity} = ₹${i.variant.price * i.quantity}`
-      )
-      .join("\n");
-
-    const message = `Namaskara Amma's kitchen team!\n\nI would like to order this plate from Khaadyam:\n\n${itemsList}\n\n*Total Plate:* ₹${plateTotal}\n*Phone:* ${phone || "Will share"}\n*Address:* ${address || "Will share"}\n${boxNote ? `*Note for the box:* ${boxNote}` : ""}\n\nPlease confirm and share UPI payment link. Dhanyavada!`;
-
-    const encoded = encodeURIComponent(message);
-    window.open(`https://wa.me/919876543210?text=${encoded}`, "_blank");
-  };
-
-  const handleOpenUpi = () => {
-    setIsPlateOpen(false);
-    setIsUpiModalOpen(true);
-  };
+  const suggestedProduct = SUGGESTIONS.filter(
+    (id) => !isSoldOut(id) && !plateItems.some((item) => item.product.id === id)
+  )
+    .map(catalog.getProduct)
+    .find(Boolean);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
@@ -65,7 +49,7 @@ export function PlateDrawer() {
               </span>
             </div>
             <p className="text-xs text-[#5A5048] mt-0.5">
-              {lang === "kn" ? "ಕೇವಲ ಎರಡು ಕ್ಲಿಕ್‌ನಲ್ಲಿ ಆರ್ಡರ್ ಮುಗಿಸಿ." : "Two taps from here to done."}
+              {lang === "kn" ? "ವಿಳಾಸ ಮತ್ತು ಪಾವತಿ ಮುಂದಿನ ಪುಟದಲ್ಲಿ." : "Address and payment come next."}
             </p>
           </div>
 
@@ -100,7 +84,7 @@ export function PlateDrawer() {
               <div className="flex flex-col gap-3">
                 {plateItems.map((item) => (
                   <div
-                    key={`${item.product.id}-${item.variant.id}`}
+                    key={item.variant.id}
                     className="bg-[#FBF8F2] border border-[#E2D9CA] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs relative overflow-hidden"
                   >
                     {/* Family color bar */}
@@ -115,6 +99,9 @@ export function PlateDrawer() {
                       </span>
                       <span className="text-xs text-[#6B6157]">
                         {item.variant.weight} · ₹{item.variant.price}
+                        {isSoldOut(item.product.id) && (
+                          <strong className="text-[#B45431]"> · {lang === "kn" ? "ಖಾಲಿಯಾಗಿದೆ" : "Sold out"}</strong>
+                        )}
                       </span>
                     </div>
 
@@ -123,9 +110,7 @@ export function PlateDrawer() {
                       <div className="flex items-center gap-2 bg-[#E9DFCE] rounded-full px-2 py-1 border border-[#D9CFBF]">
                         <button
                           onClick={() =>
-                            updateQuantity(
-                              item.product.id,
-                              item.variant.id,
+                            updateQuantity(item.variant.id,
                               item.quantity - 1
                             )
                           }
@@ -138,9 +123,7 @@ export function PlateDrawer() {
                         </span>
                         <button
                           onClick={() =>
-                            updateQuantity(
-                              item.product.id,
-                              item.variant.id,
+                            updateQuantity(item.variant.id,
                               item.quantity + 1
                             )
                           }
@@ -158,7 +141,7 @@ export function PlateDrawer() {
                       {/* Delete */}
                       <button
                         onClick={() =>
-                          removeFromPlate(item.product.id, item.variant.id)
+                          removeFromPlate(item.variant.id)
                         }
                         className="text-[#6B6157] hover:text-[#B45431] p-1 cursor-pointer"
                       >
@@ -205,6 +188,7 @@ export function PlateDrawer() {
                 <input
                   type="text"
                   value={boxNote}
+                  maxLength={500}
                   onChange={(e) => setBoxNote(e.target.value)}
                   placeholder={
                     lang === "kn"
@@ -215,32 +199,6 @@ export function PlateDrawer() {
                 />
               </div>
 
-              {/* Delivery Details Inputs */}
-              <div className="flex flex-col gap-2.5 pt-2 border-t border-[#D9CFBF]/60">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1D1A17]">
-                  <Phone className="w-3.5 h-3.5 text-[#5F252D]" />
-                  <span>{lang === "kn" ? "ದೂರವಾಣಿ ಸಂಖ್ಯೆ (ವಿತರಣೆಗಾಗಿ):" : "Phone number (for delivery updates):"}</span>
-                </div>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="w-full p-3 bg-white border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
-                />
-
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1D1A17] mt-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#5F252D]" />
-                  <span>{lang === "kn" ? "ವಿತರಣಾ ವಿಳಾಸ (ಮುಂದಿನ ಬಾರಿಗಾಗಿ ಉಳಿಸಲಾಗಿದೆ):" : "Delivery address (Saved on this phone for next time):"}</span>
-                </div>
-                <textarea
-                  rows={2}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder={lang === "kn" ? "ಮನೆ ಸಂಖ್ಯೆ, ರಸ್ತೆ, ನಗರ, ಪಿನ್‌ಕೋಡ್" : "House number, Street, Landmark, City, Pincode"}
-                  className="w-full p-3 bg-white border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
-                />
-              </div>
             </>
           )}
         </div>
@@ -270,43 +228,14 @@ export function PlateDrawer() {
               </div>
             </div>
 
-            {/* DOOR 1: PAY WITH UPI */}
-            <div className="flex flex-col gap-1">
-              <button
-                onClick={handleOpenUpi}
-                className="w-full bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3.5 rounded-full text-sm font-semibold transition-smooth shadow-md cursor-pointer flex items-center justify-center gap-2 group"
-              >
-                <span>
-                  {lang === "kn"
-                    ? `ಯುಪಿಐ ಮೂಲಕ ಪಾವತಿಸಿ (₹${plateTotal})`
-                    : `Pay with UPI (₹${plateTotal})`}
-                </span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-smooth text-[#F4EFE6]" />
-              </button>
-              <p className="text-[11px] text-center text-[#6B6157]">
-                {lang === "kn" ? "ನಿಮ್ಮ ಯುಪಿಐ ಆ್ಯಪ್ ತೆರೆಯುತ್ತದೆ. ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ." : "Opens your UPI app. No account needed."}
-              </p>
-            </div>
-
-            {/* DOOR 2: WHATSAPP DIRECT DOOR */}
-            <div className="flex flex-col gap-1">
-              <button
-                onClick={handleWhatsAppCheckout}
-                className="w-full bg-[#25D366] hover:bg-[#20BA5A] text-white py-3 rounded-full text-xs font-semibold transition-smooth shadow-xs cursor-pointer flex items-center justify-center gap-2"
-              >
-                <MessageCircle className="w-4 h-4 fill-current" />
-                <span>
-                  {lang === "kn"
-                    ? "ವಾಟ್ಸಾಪ್ ಮೂಲಕ ಈ ತಟ್ಟೆಯನ್ನು ಕಳುಹಿಸಿ"
-                    : "Send this plate on WhatsApp"}
-                </span>
-              </button>
-              <p className="text-[11px] text-center text-[#6B6157]">
-                {lang === "kn"
-                  ? "ಅಮ್ಮನ ತಂಡವೇ ದೃಢೀಕರಿಸಿ ಅಲ್ಲಿಯೇ ಪಾವತಿ ಪಡೆಯುತ್ತದೆ."
-                  : "Amma's team confirms and takes payment there."}
-              </p>
-            </div>
+            <Link
+              href="/checkout"
+              onClick={() => setIsPlateOpen(false)}
+              className="w-full bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3.5 rounded-full text-sm font-semibold transition-smooth shadow-md flex items-center justify-center gap-2"
+            >
+              <span>{lang === "kn" ? `ಮುಂದುವರಿಯಿರಿ (₹${plateTotal})` : `Checkout (₹${plateTotal})`}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         )}
       </div>

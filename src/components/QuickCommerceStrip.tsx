@@ -3,9 +3,12 @@
 import React from "react";
 import { Zap, MapPin, ArrowUpRight } from "lucide-react";
 import { useKhaadyam } from "@/context/KhaadyamContext";
+import { SITE } from "@/lib/site";
 
 export function QuickCommerceStrip() {
   const { lang } = useKhaadyam();
+  // Appears once at least one real product listing is set in the environment.
+  if (!SITE.instamartUrl && !SITE.blinkitUrl) return null;
 
   return (
     <section className="w-full pt-4 pb-10 md:pt-6 md:pb-12 px-4 md:px-8 bg-[#FAF9F5]">
@@ -32,15 +35,14 @@ export function QuickCommerceStrip() {
           <p className="text-xs md:text-sm text-[#5A5048] leading-relaxed">
             {lang === "kn"
               ? "ಬಿಸಿ ಅನ್ನಕ್ಕೆ ಗುರೆಳ್ಳು ಅಥವಾ ಶೇಂಗಾ ಚಟ್ನಿ ಪುಡಿ ಊಟದ ಮೊದಲೇ ಬೇಕಿದ್ದರೆ, ಬೆಂಗಳೂರಿನ ಸ್ವಿಗ್ಗಿ ಅಥವಾ ಬ್ಲಿಂಕಿಟ್ ಮೂಲಕ ಕೇವಲ ೧೦-೧೫ ನಿಮಿಷಗಳಲ್ಲಿ ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ ತಲುಪುತ್ತದೆ."
-              : "Need freshly ground Gurellu or Shenga Chutney Pudi before dinner? Order through Swiggy Instamart or Blinkit for 10–15 minute doorstep dispatch across Bengaluru."}
+              : "Need a chatnipudi before dinner? Order our packs through quick delivery in Bengaluru."}
           </p>
         </div>
 
         {/* Right Column: Interactive Quick-Commerce Buttons */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full lg:w-auto shrink-0">
-          {/* Swiggy Instamart Button */}
-          <a
-            href="https://www.swiggy.com/instamart"
+          {SITE.instamartUrl && <a
+            href={SITE.instamartUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex-1 sm:flex-initial bg-white hover:bg-[#FAF9F5] border border-[#E2D9CA] hover:border-[#FC8019] text-[#1D1A17] px-4 py-2.5 rounded-xl shadow-2xs hover:shadow-sm transition-all flex items-center justify-between sm:justify-start gap-3 cursor-pointer group"
@@ -57,11 +59,10 @@ export function QuickCommerceStrip() {
               </div>
             </div>
             <ArrowUpRight className="w-3.5 h-3.5 text-[#7A6E63] group-hover:text-[#FC8019] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
-          </a>
+          </a>}
 
-          {/* Blinkit Button */}
-          <a
-            href="https://blinkit.com"
+          {SITE.blinkitUrl && <a
+            href={SITE.blinkitUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex-1 sm:flex-initial bg-white hover:bg-[#FAF9F5] border border-[#E2D9CA] hover:border-[#E8B826] text-[#1D1A17] px-4 py-2.5 rounded-xl shadow-2xs hover:shadow-sm transition-all flex items-center justify-between sm:justify-start gap-3 cursor-pointer group"
@@ -78,7 +79,7 @@ export function QuickCommerceStrip() {
               </div>
             </div>
             <ArrowUpRight className="w-3.5 h-3.5 text-[#7A6E63] group-hover:text-[#764D30] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
-          </a>
+          </a>}
         </div>
       </div>
     </section>

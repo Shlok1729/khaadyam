@@ -2,37 +2,23 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { ArrowRight, Layers, Minus, Package, Plus, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ProductPhoto } from "@/components/ProductPhoto";
+import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-import { SUBSCRIPTION_BOXES, FOOD_FAMILIES, PRODUCTS, SubscriptionBox, Product } from "@/data/catalog";
-import { Check, Plus, Minus, Trash2, ArrowRight, ShieldCheck, Gift, Award, Sparkles, SlidersHorizontal, Package, Layers } from "lucide-react";
+import { FOOD_FAMILIES, linesForProducts, Product } from "@/data/catalog";
+import { quoteSubscription } from "@/lib/pricing";
 
 // Miniature thumbnail for list item rows
-function ItemThumbnail({ product }: { product: Product }) {
-  if (product.familyId === "uppinakayi" || product.familyId === "chutney-gojju") {
-    return (
-      <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#D9CFBF] bg-[#FAF9F5] flex-shrink-0 shadow-xs">
-        <img
-          src="/bharani.jpg"
-          alt={product.title}
-          className="w-full h-full object-cover"
-        />
-      </div>
-    );
-  }
-
+function ItemThumbnail({ product, lang }: { product: Product; lang: string }) {
   return (
-    <div className="w-11 h-11 rounded-xl border border-[#C8A265]/70 bg-gradient-to-br from-[#E3C588] to-[#9A7432] p-1 flex items-center justify-center flex-shrink-0 shadow-xs">
-      <div
-        className="w-full h-full rounded-lg flex items-center justify-center shadow-inner relative overflow-hidden"
-        style={{ backgroundColor: product.accentColor }}
-      >
-        <span className="text-[10px] text-white font-serif-brand font-medium">
-          {product.title.split(" ")[0]}
-        </span>
-      </div>
+    <div className="relative w-11 h-11 rounded-xl overflow-hidden border border-[#D9CFBF] bg-[#FAF9F5] flex-shrink-0">
+      <ProductPhoto product={product} lang={lang} sizes="44px" label={false} />
     </div>
   );
 }
+
+const QUICK_ADD = ["bengal-gram-chatnipudi", "sambar-powder", "puliogare-mixture", "mango-pickle", "rice-papad"];
 
 export function SubscriptionSection() {
   const {
@@ -44,33 +30,28 @@ export function SubscriptionSection() {
     setSubscriptionTenure,
     monthlyAmount,
     addToCustomList,
+    isSoldOut,
+    catalog,
     lang,
   } = useKhaadyam();
 
   // Active Tab: "builder" | "ready-made" | "category"
   const [activeTab, setActiveTab] = useState<"builder" | "ready-made" | "category">("builder");
-  const [showAutoPaySuccess, setShowAutoPaySuccess] = useState(false);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toast, showToast] = useToast();
 
-  const showToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 2500);
-  };
-
-  const handleStartSubscription = (planTitle: string, amount: number) => {
-    setShowAutoPaySuccess(true);
-    setTimeout(() => setShowAutoPaySuccess(false), 4500);
-  };
+  const monthlyFor = (productIds: string[]) =>
+    quoteSubscription(catalog.resolve(linesForProducts(productIds)), subscriptionTenure);
+  const customQuote = quoteSubscription(customList, subscriptionTenure);
+  const anySoldOut = (productIds: string[]) => productIds.some(isSoldOut);
+  const names = (productIds: string[]) =>
+    productIds
+      .map((id) => catalog.getProduct(id)!)
+      .map((p) => `${lang === "kn" ? p.kannadaTitle : p.title} (${p.variants[0].weight})`)
+      .join(" + ");
 
   return (
     <section id="subscribe" className="w-full py-20 md:py-28 px-4 md:px-8 text-[#1D1A17] border-t border-b border-[#D9CFBF]/70">
-      {/* Toast feedback */}
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#5F252D] text-[#FAF9F5] px-5 py-3 rounded-full shadow-2xl flex items-center gap-2 text-sm font-semibold animate-in fade-in slide-in-from-bottom duration-200 border border-[#76303B]">
-          <Check className="w-4 h-4 text-[#F4EFE6]" />
-          <span>{toastMsg}</span>
-        </div>
-      )}
+      {toast}
 
       <div className="max-w-7xl mx-auto flex flex-col gap-10">
         {/* Section Header */}
@@ -159,7 +140,7 @@ export function SubscriptionSection() {
               <button
                 type="button"
                 onClick={() => setSubscriptionTenure(6)}
-                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer ${
+                className={`px-2 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer ${
                   subscriptionTenure === 6
                     ? "bg-[#5F252D] text-[#F4EFE6] shadow-md font-bold"
                     : "text-[#5A5048] hover:text-[#1D1A17]"
@@ -171,7 +152,7 @@ export function SubscriptionSection() {
               <button
                 type="button"
                 onClick={() => setSubscriptionTenure(9)}
-                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer flex items-center gap-1.5 ${
+                className={`px-2 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer flex items-center gap-1.5 ${
                   subscriptionTenure === 9
                     ? "bg-[#5F252D] text-[#F4EFE6] shadow-md font-bold"
                     : "text-[#5A5048] hover:text-[#1D1A17]"
@@ -192,7 +173,7 @@ export function SubscriptionSection() {
               <button
                 type="button"
                 onClick={() => setSubscriptionTenure(12)}
-                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer flex items-center gap-1.5 ${
+                className={`px-2 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer flex items-center gap-1.5 ${
                   subscriptionTenure === 12
                     ? "bg-[#5F252D] text-[#F4EFE6] shadow-md font-bold"
                     : "text-[#5A5048] hover:text-[#1D1A17]"
@@ -221,9 +202,7 @@ export function SubscriptionSection() {
               <span className="text-[11px] text-[#6B6157]">
                 {subscriptionTenure === 12
                   ? (lang === "kn" ? "ಎಲ್ಲಾ ೩ ಉಡುಗೊರೆಗಳು ಅನ್‌ಲಾಕ್ ಆಗಿವೆ" : "All 3 milestone gifts unlocked")
-                  : subscriptionTenure === 9
-                  ? (lang === "kn" ? "೨ ಉಡುಗೊರೆಗಳು ಅನ್‌ಲಾಕ್ ಆಗಿವೆ" : "2 milestone gifts unlocked")
-                  : (lang === "kn" ? "೧ ಉಡುಗೊರೆ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ" : "1 milestone gift unlocked")}
+                  : (lang === "kn" ? "೨ ಉಡುಗೊರೆಗಳು ಅನ್‌ಲಾಕ್ ಆಗಿವೆ" : "2 milestone gifts unlocked")}
               </span>
             </div>
 
@@ -256,14 +235,14 @@ export function SubscriptionSection() {
               {/* Milestone 2: Box 6 */}
               <div
                 className={`p-3.5 rounded-2xl border transition-all ${
-                  subscriptionTenure >= 9
+                  subscriptionTenure >= 6
                     ? "bg-[#FAF9F5] border-[#5F252D]/30 text-[#1D1A17] shadow-2xs"
                     : "bg-[#FAF9F5]/60 border-[#D9CFBF] text-[#6B6157] opacity-70"
                 }`}
               >
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className={`w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center ${
-                    subscriptionTenure >= 9 ? "bg-[#5F252D] text-[#F4EFE6]" : "bg-[#D9CFBF] text-[#5A5048]"
+                    subscriptionTenure >= 6 ? "bg-[#5F252D] text-[#F4EFE6]" : "bg-[#D9CFBF] text-[#5A5048]"
                   }`}>
                     6
                   </span>
@@ -336,7 +315,7 @@ export function SubscriptionSection() {
                   <div className="bg-[#F4EFE6] border border-[#D9CFBF] rounded-2xl p-8 text-center text-[#1D1A17]">
                     <p>{lang === "kn" ? "ನಿಮ್ಮ ತಿಂಗಳ ಪಟ್ಟಿ ಖಾಲಿಯಾಗಿದೆ." : "Your custom monthly list is empty."}</p>
                     <p className="text-xs mt-1 text-[#5A5048]">
-                      {lang === "kn" ? "ಕೆಳಗೆ ಕಾಣುವ ಪದಾರ್ಥಗಳನ್ನು ಸೇರಿಸಿ." : "Add items below or browse the pantry above."}
+                      {lang === "kn" ? "ಕೆಳಗೆ ಕಾಣುವ ಪದಾರ್ಥಗಳನ್ನು ಸೇರಿಸಿ." : "Add items below or browse the full pantry."}
                     </p>
                   </div>
                 ) : (
@@ -345,12 +324,12 @@ export function SubscriptionSection() {
 
                     return (
                       <div
-                        key={`${item.product.id}-${item.variant.id}`}
+                        key={item.variant.id}
                         className="bg-[#F4EFE6] text-[#1D1A17] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm border border-[#D9CFBF]"
                       >
                         {/* Item Thumbnail & Details */}
                         <div className="flex items-center gap-3.5">
-                          <ItemThumbnail product={item.product} />
+                          <ItemThumbnail product={item.product} lang={lang} />
 
                           <div className="flex flex-col">
                             {/* Taxonomy Category Tag */}
@@ -370,22 +349,19 @@ export function SubscriptionSection() {
                               <span className="text-[11px] font-medium text-[#7C6F64]">
                                 {lang === "kn" ? "ತೂಕ:" : "Pack:"}
                               </span>
-                              <select
-                                value={item.variant.id}
-                                onChange={(e) => {
-                                  const newVar = item.product.variants.find((v) => v.id === e.target.value);
-                                  if (newVar) {
-                                    updateCustomListItemVariant(item.product.id, item.variant.id, newVar);
-                                  }
-                                }}
-                                className="bg-[#EAE2D5] hover:bg-[#E2D7C7] text-[#1D1A17] font-semibold text-xs rounded-md px-2 py-0.5 border border-[#D9CFBF] cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#5F252D]"
-                              >
-                                {item.product.variants.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.weight} (₹{v.price})
-                                  </option>
-                                ))}
-                              </select>
+                              {item.product.variants.length === 1 ? (
+                                <span className="font-semibold text-[#1D1A17]">{item.variant.weight} · ₹{item.variant.price}</span>
+                              ) : (
+                                <select
+                                  value={item.variant.id}
+                                  onChange={(e) => updateCustomListItemVariant(item.variant.id, e.target.value)}
+                                  className="bg-[#EAE2D5] text-[#1D1A17] font-semibold text-xs rounded-md px-2 py-0.5 border border-[#D9CFBF] cursor-pointer"
+                                >
+                                  {item.product.variants.map((v) => (
+                                    <option key={v.id} value={v.id}>{v.weight} (₹{v.price})</option>
+                                  ))}
+                                </select>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -397,11 +373,7 @@ export function SubscriptionSection() {
                             <button
                               type="button"
                               onClick={() =>
-                                updateCustomListQuantity(
-                                  item.product.id,
-                                  item.variant.id,
-                                  -1
-                                )
+                                updateCustomListQuantity(item.variant.id, item.quantity - 1)
                               }
                               className="p-1 hover:text-[#5F252D] cursor-pointer"
                               aria-label="Decrease quantity"
@@ -414,11 +386,7 @@ export function SubscriptionSection() {
                             <button
                               type="button"
                               onClick={() =>
-                                updateCustomListQuantity(
-                                  item.product.id,
-                                  item.variant.id,
-                                  1
-                                )
+                                updateCustomListQuantity(item.variant.id, item.quantity + 1)
                               }
                               className="p-1 hover:text-[#5F252D] cursor-pointer"
                               aria-label="Increase quantity"
@@ -436,10 +404,7 @@ export function SubscriptionSection() {
                           <button
                             type="button"
                             onClick={() =>
-                              removeFromCustomList(
-                                item.product.id,
-                                item.variant.id
-                              )
+                              removeFromCustomList(item.variant.id)
                             }
                             className="text-[#8C4A55] hover:text-[#B45431] p-1.5 rounded-lg hover:bg-[#EAE2D5] cursor-pointer transition-colors"
                             aria-label="Remove item"
@@ -473,18 +438,18 @@ export function SubscriptionSection() {
 
                 {/* High Contrast Quick Add Pills */}
                 <div className="flex flex-wrap gap-2.5">
-                  {PRODUCTS.slice(0, 5).map((prod) => (
+                  {catalog.products.filter((p) => QUICK_ADD.includes(p.id) && !p.soldOut).map((prod) => (
                     <button
                       key={prod.id}
                       type="button"
                       onClick={() => {
-                        addToCustomList(prod, prod.variants[1] || prod.variants[0]);
-                        showToast(`Added ${prod.title} (250g) to your monthly list!`);
+                        addToCustomList(prod, prod.variants[0]);
+                        showToast(lang === "kn" ? `${prod.kannadaTitle} ಪಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ!` : `Added ${prod.title} to your monthly list`);
                       }}
                       className="bg-[#F4EFE6] hover:bg-[#FAF9F5] text-[#5F252D] font-semibold border border-[#D9CFBF] px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 cursor-pointer transition-all hover:scale-[1.02] shadow-xs"
                     >
                       <Plus className="w-3 h-3 text-[#5F252D]" />
-                      <span>{lang === "kn" ? prod.kannadaTitle : prod.title} (250g)</span>
+                      <span>{lang === "kn" ? prod.kannadaTitle : prod.title} ({prod.variants[0].weight})</span>
                     </button>
                   ))}
                 </div>
@@ -529,8 +494,8 @@ export function SubscriptionSection() {
                   </div>
                   <div className="flex justify-between">
                     <span>{lang === "kn" ? "ವಿತರಣಾ ಶುಲ್ಕ:" : "Delivery cost:"}</span>
-                    <span className="font-semibold text-[#506D41]">
-                      {lang === "kn" ? "ಸದಾ ಉಚಿತ" : "Free"}
+                    <span className="font-semibold text-[#1D1A17]">
+                      {customQuote.delivery ? `₹${customQuote.delivery}` : lang === "kn" ? "ಉಚಿತ" : "Free"}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -541,24 +506,20 @@ export function SubscriptionSection() {
 
                 {/* 5. High-Impact Visual Anchor Button & Trust Reassurance */}
                 <div className="flex flex-col gap-3">
-                  {showAutoPaySuccess ? (
-                    <div className="bg-[#506D41] text-white p-4 rounded-2xl text-center text-xs font-medium animate-in zoom-in-95 duration-200">
-                      <Check className="w-5 h-5 mx-auto mb-1 text-white" />
-                      <span>
-                        {lang === "kn"
-                          ? "ಯುಪಿಐ ಆಟೋಪೇ ಮ್ಯಾಂಡೇಟ್ ಸೆಟ್ ಆಗಿದೆ!"
-                          : "UPI AutoPay Mandate Set! Welcome to Khaadyam Monthly Family."}
-                      </span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleStartSubscription("Custom List", monthlyAmount)}
-                      className="w-full bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3.5 px-6 rounded-full text-sm font-semibold transition-smooth shadow-md hover:shadow-lg cursor-pointer flex items-center justify-center gap-2.5 group"
+                  {customList.length > 0 && !customList.some((i) => isSoldOut(i.product.id)) ? (
+                    <Link
+                      href="/checkout?plan=custom"
+                      className="w-full bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3.5 px-6 rounded-full text-sm font-semibold transition-smooth shadow-md flex items-center justify-center gap-2.5"
                     >
                       <span>{lang === "kn" ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ ಪ್ರಾರಂಭಿಸಿ" : "Set up monthly box"}</span>
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-[#F4EFE6]" />
-                    </button>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  ) : (
+                    <p className="text-xs text-center text-[#B45431] font-medium">
+                      {customList.length === 0
+                        ? lang === "kn" ? "ಮೊದಲು ಪದಾರ್ಥ ಸೇರಿಸಿ." : "Add an item to begin."
+                        : lang === "kn" ? "ಖಾಲಿಯಾದ ಪದಾರ್ಥಗಳನ್ನು ತೆಗೆಯಿರಿ." : "Remove sold-out items to continue."}
+                    </p>
                   )}
 
                   {/* Trust Reassurance Line */}
@@ -566,8 +527,8 @@ export function SubscriptionSection() {
                     <ShieldCheck className="w-3.5 h-3.5 text-[#506D41] shrink-0" />
                     <span>
                       {lang === "kn"
-                        ? "ಮೊದಲ ತಿಂಗಳ ನಂತರ ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ವಿರಾಮಗೊಳಿಸಿ, ಬದಲಿಸಿ ಅಥವಾ ರದ್ದುಮಾಡಿ."
-                        : "Pause, swap items, or cancel anytime after the first cycle."}
+                        ? "ಯಾವಾಗ ಬೇಕಾದರೂ ವಿರಾಮಗೊಳಿಸಿ ಅಥವಾ ರದ್ದುಮಾಡಿ. ನಮಗೆ ಸಂದೇಶ ಕಳಿಸಿದರೆ ಸಾಕು."
+                        : "Pause or cancel any time. Just message us."}
                     </span>
                   </div>
                 </div>
@@ -576,10 +537,18 @@ export function SubscriptionSection() {
           </div>
         )}
 
+        {activeTab !== "builder" && (
+          <p className="text-xs text-[#6B6157] -mb-4">
+            {lang === "kn"
+              ? "ಬೆಲೆಯಲ್ಲಿ ಅವಧಿಯ ರಿಯಾಯಿತಿ ಮತ್ತು ವಿತರಣೆ ಸೇರಿದೆ. ₹500 ಕ್ಕಿಂತ ಕಡಿಮೆಯ ಪೆಟ್ಟಿಗೆಗೆ ವಿತರಣೆ ₹49."
+              : "Prices include your tenure saving and delivery. Delivery is ₹49 for boxes under ₹500."}
+          </p>
+        )}
+
         {/* TAB 2: READY-MADE MONTHLY BOXES */}
         {activeTab === "ready-made" && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-300">
-            {SUBSCRIPTION_BOXES.map((box) => (
+            {catalog.boxes.map((box) => (
               <div
                 key={box.id}
                 className="bg-[#F4EFE6] text-[#1D1A17] rounded-3xl p-6 flex flex-col justify-between gap-6 shadow-md border border-[#D9CFBF] relative overflow-hidden"
@@ -599,33 +568,33 @@ export function SubscriptionSection() {
                   <h3 className="font-serif-brand text-2xl text-[#1D1A17]">
                     {lang === "kn" ? box.kannadaTitle : box.title}
                   </h3>
-                  <p className="text-xs text-[#5A5048] mt-1">{box.description}</p>
+                  <p className="text-xs text-[#5A5048] mt-1">{lang === "kn" ? box.kannadaDescription : box.description}</p>
 
                   <div className="mt-4 p-3.5 bg-[#FAF9F5] border border-[#E2D9CA] rounded-xl text-xs text-[#5A5048]">
                     <span className="font-semibold text-[#1D1A17] block mb-1">
-                      {lang === "kn" ? `ಒಳಗೊಂಡಿರುವ ${box.itemsCount} ಪದಾರ್ಥಗಳು:` : `Includes ${box.itemsCount} curated items:`}
+                      {lang === "kn" ? `ಒಳಗೊಂಡಿರುವ ${box.includedProductIds.length} ಪದಾರ್ಥಗಳು:` : `Includes ${box.includedProductIds.length} curated items:`}
                     </span>
-                    <p className="leading-relaxed">{box.itemsSummary}</p>
+                    <p className="leading-relaxed">{names(box.includedProductIds)}</p>
                   </div>
                 </div>
 
                 <div className="pt-2">
                   <div className="flex items-baseline gap-1.5 mb-4">
                     <span className="font-serif-brand text-3xl text-[#5F252D] font-bold">
-                      ₹{box.monthlyPrice}
+                      ₹{monthlyFor(box.includedProductIds).total}
                     </span>
                     <span className="text-xs text-[#6B6157]">
                       {lang === "kn" ? "/ ತಿಂಗಳು" : "/ month"}
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleStartSubscription(box.title, box.monthlyPrice)}
-                    className="w-full bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3 rounded-full text-xs font-semibold transition-smooth shadow-sm cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <span>{lang === "kn" ? "ಇದು ಸಾಕು · ಆಯ್ಕೆ ಮಾಡಿ" : "Choose this box"}</span>
-                  </button>
+                  {anySoldOut(box.includedProductIds) ? (
+                    <p className="text-xs text-[#B45431] font-medium py-2.5">{lang === "kn" ? "ಕೆಲವು ಪದಾರ್ಥ ಖಾಲಿಯಾಗಿದೆ" : "Some items are sold out"}</p>
+                  ) : (
+                    <Link href={`/checkout?plan=box:${box.id}`} className="block text-center w-full bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3 rounded-full text-xs font-semibold transition-smooth">
+                      {lang === "kn" ? "ಇದು ಸಾಕು · ಆಯ್ಕೆ ಮಾಡಿ" : "Choose this box"}
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}
@@ -635,7 +604,7 @@ export function SubscriptionSection() {
         {/* TAB 3: BY CATEGORY FAMILY */}
         {activeTab === "category" && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-in fade-in duration-300">
-            {FOOD_FAMILIES.map((fam) => (
+            {catalog.families.map(({ family: fam, productIds }) => (
               <div
                 key={fam.id}
                 className="bg-[#F4EFE6] text-[#1D1A17] rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm border border-[#D9CFBF] border-t-4"
@@ -651,21 +620,21 @@ export function SubscriptionSection() {
                     {lang === "kn" ? fam.kannadaName : fam.name}
                   </h4>
                   <p className="text-xs text-[#5A5048] mt-1">
-                    {lang === "kn" ? fam.kannadaDescription : fam.description}
+                    {lang === "kn" ? `${productIds.length} ಪದಾರ್ಥಗಳು, ಪ್ರತಿಯೊಂದರ ಒಂದು ಪ್ಯಾಕ್.` : `One pack of each: ${productIds.map((id) => catalog.getProduct(id)!.title).join(", ")}.`}
                   </p>
                 </div>
 
                 <div className="pt-2">
                   <span className="text-sm font-semibold text-[#5F252D] block mb-2">
-                    ₹590 {lang === "kn" ? "/ ತಿಂಗಳು" : "/ month"}
+                    ₹{monthlyFor(productIds).total} {lang === "kn" ? "/ ತಿಂಗಳು" : "/ month"}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleStartSubscription(`${fam.name} Family`, 590)}
-                    className="w-full bg-[#5F252D] text-[#F4EFE6] py-2.5 rounded-full text-xs font-medium transition-smooth hover:bg-[#461920] cursor-pointer"
-                  >
-                    {lang === "kn" ? `${fam.kannadaName} ಪಡೆಯಿರಿ` : `Subscribe to ${fam.name}`}
-                  </button>
+                  {anySoldOut(productIds) ? (
+                    <p className="text-xs text-[#B45431] font-medium py-2.5">{lang === "kn" ? "ಕೆಲವು ಪದಾರ್ಥ ಖಾಲಿಯಾಗಿದೆ" : "Some items are sold out"}</p>
+                  ) : (
+                    <Link href={`/checkout?plan=family:${fam.id}`} className="block text-center w-full bg-[#5F252D] text-[#F4EFE6] py-2.5 rounded-full text-xs font-medium transition-smooth hover:bg-[#461920]">
+                      {lang === "kn" ? `${fam.kannadaName} ಪಡೆಯಿರಿ` : `Subscribe to ${fam.name}`}
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}

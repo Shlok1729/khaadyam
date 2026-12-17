@@ -1,9 +1,8 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 export function StorySection() {
   const { lang } = useKhaadyam();
@@ -189,7 +188,7 @@ export function StorySection() {
               ಅಮ್ಮನ ಹಸ್ತ
             </span>
             <span className="font-serif-brand text-sm font-bold text-[#1D1A17] tracking-tight mt-0.5">
-              AMMA'S SEAL
+              AMMA&apos;S SEAL
             </span>
             <span className="text-[9px] uppercase tracking-widest text-[#764D30] font-sans font-medium mt-0.5">
               Davangere · 1954

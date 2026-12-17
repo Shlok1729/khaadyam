@@ -6,7 +6,7 @@ import { InfiniteMovingCards } from "@/components/ui/infinite-moving-cards";
 import { Plus, X, Check } from "lucide-react";
 
 export function MemoryWallSection() {
-  const { memories, addMemory, lang } = useKhaadyam();
+  const { memories, lang } = useKhaadyam();
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -14,29 +14,38 @@ export function MemoryWallSection() {
   const [authorName, setAuthorName] = useState("");
   const [authorCity, setAuthorCity] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setSubmitted(false);
+    setError("");
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!memoryText.trim() || !authorName.trim()) return;
-
-    addMemory(memoryText.trim(), authorName.trim(), authorCity.trim() || "Karnataka");
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      setIsModalOpen(false);
+    setSending(true);
+    setError("");
+    try {
+      const response = await fetch("/api/memories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quote: memoryText, author: authorName, city: authorCity }),
+      });
+      if (!response.ok) throw new Error((await response.json()).error);
+      setSubmitted(true);
       setMemoryText("");
       setAuthorName("");
       setAuthorCity("");
-    }, 1500);
+    } catch (problem) {
+      setError(problem instanceof Error && problem.message ? problem.message : "Could not send. Please try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
-  const cardItems = memories.map((m) => ({
-    quote: lang === "kn" && m.kannadaQuote ? m.kannadaQuote : m.quote,
-    name: m.author,
-    city: m.city,
-    relation: m.relation,
-    title: `${m.city}${m.relation ? ` · ${m.relation}` : ""}`,
-  }));
+  const cardItems = memories.map((m) => ({ quote: m.quote, name: m.author, title: m.city }));
 
   return (
     <section
@@ -84,13 +93,13 @@ export function MemoryWallSection() {
 
       {/* Infinite Moving Cards Carousel with Edge Fade Mask */}
       <div className="w-full flex items-center justify-center">
-        <InfiniteMovingCards
-          items={cardItems}
-          direction="left"
-          speed="normal"
-          pauseOnHover={true}
-          className="w-full"
-        />
+        {cardItems.length > 0 ? (
+          <InfiniteMovingCards items={cardItems} direction="left" speed="normal" pauseOnHover={true} className="w-full" />
+        ) : (
+          <p className="font-serif-brand text-xl text-[#5A5048] text-center px-6 py-6">
+            {lang === "kn" ? "ಮೊದಲ ನೆನಪು ನಿಮ್ಮದಾಗಲಿ." : "Be the first to leave a memory here."}
+          </p>
+        )}
       </div>
 
       {/* Interactive Modal to Submit Memory */}
@@ -98,7 +107,8 @@ export function MemoryWallSection() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-[#FAF9F5] border border-[#D9CFBF] w-full max-w-lg rounded-3xl p-6 md:p-8 flex flex-col gap-6 relative shadow-2xl animate-in zoom-in-95 duration-200">
             <button
-              onClick={() => setIsModalOpen(false)}
+              onClick={closeModal}
+              aria-label="Close"
               className="absolute top-5 right-5 p-2 rounded-full bg-[#E9DFCE] text-[#1D1A17] hover:bg-[#5F252D] hover:text-[#F4EFE6] transition-smooth cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -126,6 +136,8 @@ export function MemoryWallSection() {
                 <textarea
                   rows={3}
                   required
+                  minLength={5}
+                  maxLength={300}
                   value={memoryText}
                   onChange={(e) => setMemoryText(e.target.value)}
                   placeholder={
@@ -166,26 +178,28 @@ export function MemoryWallSection() {
                 </div>
               </div>
 
+              {error && <p role="alert" className="text-xs text-[#B45431] font-semibold">{error}</p>}
               {submitted ? (
                 <div className="bg-[#506D41] text-white p-3 rounded-xl text-center text-xs font-semibold flex items-center justify-center gap-2">
                   <Check className="w-4 h-4" />
                   <span>
-                    {lang === "kn" ? "ನೆನಪನ್ನು ಗೋಡೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!" : "Memory added to the wall!"}
+                    {lang === "kn" ? "ಧನ್ಯವಾದ! ಓದಿದ ನಂತರ ಪ್ರಕಟಿಸುತ್ತೇವೆ." : "Thank you! We will read it and then add it to the wall."}
                   </span>
                 </div>
               ) : (
                 <button
                   type="submit"
+                  disabled={sending}
                   className="bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3.5 rounded-full text-xs font-semibold transition-smooth shadow-md cursor-pointer mt-2"
                 >
-                  {lang === "kn" ? "ನೆನಪಿನ ಗೋಡೆಗೆ ಪೋಸ್ಟ್ ಮಾಡಿ" : "Post to Memory Wall"}
+                  {lang === "kn" ? "ನೆನಪು ಕಳುಹಿಸಿ" : "Send your memory"}
                 </button>
               )}
 
               <p className="text-[11px] text-center text-[#6B6157]">
                 {lang === "kn"
                   ? "ಪ್ರತಿಯೊಂದು ನೆನಪನ್ನೂ ಪ್ರೀತಿಯಿಂದ ಓದಿ ಪ್ರಕಟಿಸುತ್ತೇವೆ."
-                  : "We read each one first with love before adding permanently."}
+                  : "We read each one first with love before it appears here."}
               </p>
             </form>
           </div>

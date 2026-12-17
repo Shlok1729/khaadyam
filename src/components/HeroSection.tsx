@@ -116,18 +116,11 @@ export function HeroSection() {
                   <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#5F252D] text-[#5F252D]" />
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-xs sm:text-sm font-semibold text-[#1D1A17] flex items-center gap-1.5">
-                    4.9
-                    <span className="flex items-center gap-0.5 text-[#5F252D]">
-                      <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-[#5F252D] text-[#5F252D]" />
-                      <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-[#5F252D] text-[#5F252D]" />
-                      <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-[#5F252D] text-[#5F252D]" />
-                      <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-[#5F252D] text-[#5F252D]" />
-                      <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-[#5F252D] text-[#5F252D]" />
-                    </span>
+                  <span className="text-xs sm:text-sm font-semibold text-[#1D1A17]">
+                    {lang === "kn" ? "ದಾವಣಗೆರೆಯಲ್ಲಿ ತಯಾರಿಸಿದ್ದು" : "Made in Davangere"}
                   </span>
                   <span className="text-[10px] sm:text-[11px] text-[#5A5048]">
-                    {lang === "kn" ? "೧,೨೦೦+ ಮನೆಗಳ ಮೆಚ್ಚುಗೆ" : "From 1,200+ South Indian homes"}
+                    {lang === "kn" ? "ಮನೆಯ ಅಡುಗೆಮನೆಯ ರುಚಿ" : "From a home kitchen"}
                   </span>
                 </div>
               </div>
@@ -189,7 +182,7 @@ export function HeroSection() {
               <p className="text-sm text-[#5A5048] mt-1 leading-relaxed">
                 {lang === "kn"
                   ? "ಬಿಸಿ ಅನ್ನ, ಕರಗುವ ತುಪ್ಪ ಮತ್ತು ಸುವಾಸನೆಯ ಗುರೆಳ್ಳು ಚಟ್ನಿ ಪುಡಿ."
-                  : "Hot steamed rice, melting ghee, and freshly toasted Gurellu Chutney Pudi served by Amma."}
+                  : "Hot steamed rice, melting ghee, and freshly toasted Niger Seed Chatnipudi served by Amma."}
               </p>
             </div>
           </div>

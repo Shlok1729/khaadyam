@@ -23,7 +23,7 @@ export function Header() {
       {/* Announcement Bar */}
       <div className="bg-[#5F252D] text-[#F4EFE6] px-4 py-2 text-xs md:text-sm font-medium tracking-wide flex items-center justify-between border-b border-[#4A1C23]">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2">
             <span className="font-semibold text-[#EADCD8]">
               {lang === "kn" ? "ದಾವಣಗೆರೆ ಕೈರುಚಿ" : "Freshly Ground in Davangere"}
             </span>
@@ -34,7 +34,7 @@ export function Header() {
                 : "Stone-ground powders & wood-pressed flavours"}
             </span>
           </div>
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex items-center gap-4 text-xs mx-auto sm:mx-0">
             <span className="hidden sm:inline text-white/40">|</span>
             <span className="text-[#EADCD8] font-medium">
               {lang === "kn" ? "₹499 ಮೇಲ್ಪಟ್ಟ ಆರ್ಡರ್‌ಗಳಿಗೆ ಉಚಿತ ವಿತರಣೆ" : "Free shipping on orders over ₹499"}
@@ -47,20 +47,20 @@ export function Header() {
       <header className="sticky top-0 z-40 w-full bg-[#F4EFE6]/95 backdrop-blur-md border-b border-[#D9CFBF]/70 transition-smooth">
         <div className="max-w-7xl mx-auto h-20 px-4 md:px-8 flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
             <Image
               src="/logo.png"
               alt="Khaadyam Logo"
               width={48}
               height={33}
-              className="h-9 md:h-10 w-auto object-contain transition-transform group-hover:scale-105"
+              className="h-7 sm:h-9 md:h-10 w-auto object-contain transition-transform group-hover:scale-105"
               priority
             />
             <div className="flex flex-col">
-              <span className="font-serif-brand text-2xl md:text-3xl font-normal tracking-tight text-[#1D1A17] group-hover:text-[#5F252D] transition-smooth">
+              <span className="font-serif-brand text-xl sm:text-2xl md:text-3xl font-normal tracking-tight text-[#1D1A17] group-hover:text-[#5F252D] transition-smooth">
                 {lang === "kn" ? "ಖಾದ್ಯಂ" : "khaadyam"}<span className="text-[#5F252D] font-bold">.</span>
               </span>
-              <span className={`text-[11px] text-[#5A5048] -mt-0.5 tracking-wider ${lang === "kn" ? "font-kannada" : ""}`}>
+              <span className={`hidden sm:block text-[11px] text-[#5A5048] -mt-0.5 tracking-wider ${lang === "kn" ? "font-kannada" : ""}`}>
                 {lang === "kn" ? "ಅಮ್ಮನ ಕೈರುಚಿ" : "The taste your home kept"}
               </span>
             </div>
@@ -105,22 +105,23 @@ export function Header() {
           </nav>
 
           {/* Right Controls: Language & Plate Trigger */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-4">
             {/* Language Switcher */}
             <div className="inline-flex items-center p-1 bg-[#E9DFCE]/60 rounded-full border border-[#D9CFBF] text-xs font-semibold">
               <button
                 onClick={() => setLang("en")}
-                className={`px-3 py-1 rounded-full transition-smooth cursor-pointer ${
+                className={`px-2 sm:px-3 py-1 rounded-full transition-smooth cursor-pointer ${
                   lang === "en"
                     ? "bg-[#5F252D] text-[#F4EFE6] shadow-xs"
                     : "text-[#5A5048] hover:text-[#1D1A17]"
                 }`}
               >
-                English
+                <span className="sm:hidden">EN</span>
+                <span className="hidden sm:inline">English</span>
               </button>
               <button
                 onClick={() => setLang("kn")}
-                className={`px-3 py-1 rounded-full font-kannada transition-smooth cursor-pointer ${
+                className={`px-2 sm:px-3 py-1 rounded-full font-kannada transition-smooth cursor-pointer ${
                   lang === "kn"
                     ? "bg-[#5F252D] text-[#F4EFE6] shadow-xs"
                     : "text-[#5A5048] hover:text-[#1D1A17]"
@@ -133,11 +134,11 @@ export function Header() {
             {/* The Plate (Cart) Button */}
             <button
               onClick={() => setIsPlateOpen(true)}
-              className="relative flex items-center gap-2 bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] px-4 py-2.5 rounded-full text-sm font-medium transition-smooth shadow-sm cursor-pointer group"
+              className="relative flex items-center gap-2 bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] px-3 sm:px-4 py-2.5 rounded-full text-sm font-medium transition-smooth shadow-sm cursor-pointer group"
               aria-label="Open your plate"
             >
               <ShoppingBag className="w-4 h-4 text-[#EADCD8] group-hover:scale-110 transition-smooth" />
-              <span>{lang === "kn" ? "ತಟ್ಟೆ" : "Plate"}</span>
+              <span className="hidden sm:inline">{lang === "kn" ? "ತಟ್ಟೆ" : "Plate"}</span>
               {plateItemCount > 0 && (
                 <span className="ml-0.5 bg-[#F4EFE6] text-[#5F252D] font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center animate-pulse">
                   {plateItemCount}

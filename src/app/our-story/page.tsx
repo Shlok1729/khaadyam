@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { StorySection } from "@/components/StorySection";
 import { ArrowLeft, ArrowRight } from "lucide-react";

@@ -1,33 +1,43 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
+import { ProductPhoto } from "@/components/ProductPhoto";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-import { MEAL_PLATES, MealPlate, PRODUCTS, Product } from "@/data/catalog";
+import { Product } from "@/data/catalog";
 import { Heart, Send, Check, Package, Sparkles } from "lucide-react";
 
 export function GiftTableSection() {
-  const { addMealToPlate, setBoxNote, lang } = useKhaadyam();
+  const { addMealToPlate, setBoxNote, isSoldOut, catalog, lang } = useKhaadyam();
 
-  const [selectedMeal, setSelectedMeal] = useState<MealPlate>(MEAL_PLATES[3]); // The Festival Table
-  const [recipientName, setRecipientName] = useState(lang === "kn" ? "ಪ್ರಿಯಾ" : "Priya");
-  const [giftNote, setGiftNote] = useState(
-    lang === "kn"
-      ? "ನಿಮ್ಮ ಊಟ ಸದಾ ತೃಪ್ತಿಕರವಾಗಿರಲಿ, ಮನೆಯ ರುಚಿ ಸದಾ ಜೊತೆಗಿರಲಿ."
-      : "Wishing you warmth, sweet memories, and the taste of home."
-  );
-  const [senderName, setSenderName] = useState(lang === "kn" ? "ಅಮೃತಾ" : "Amrutha");
-  const [recipientCity, setRecipientCity] = useState(lang === "kn" ? "ಬೆಂಗಳೂರು" : "London, UK");
+  const meals = catalog.meals.slice(0, 4);
+  const [mealId, setMealId] = useState("festival-table");
+  const selectedMeal = meals.find((m) => m.id === mealId) ?? meals[0];
+  const [recipientName, setRecipientName] = useState("");
+  const [giftNote, setGiftNote] = useState("");
+  const [senderName, setSenderName] = useState("");
+  const [recipientCity, setRecipientCity] = useState("");
   const [sentSuccess, setSentSuccess] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!selectedMeal) return null;
 
   // Resolve included products for selected meal plate
   const includedProducts: Product[] = selectedMeal.includedProductIds
-    .map((id) => PRODUCTS.find((p) => p.id === id))
+    .map(catalog.getProduct)
     .filter((p): p is Product => Boolean(p));
 
   const handleSendGift = () => {
+    if (!recipientName.trim() || !senderName.trim() || !giftNote.trim()) {
+      setError(lang === "kn" ? "ಸಂದೇಶ ಮತ್ತು ಎರಡೂ ಹೆಸರುಗಳನ್ನು ಬರೆಯಿರಿ." : "Please write a note and fill in both names.");
+      return;
+    }
+    if (selectedMeal.includedProductIds.some(isSoldOut)) {
+      setError(lang === "kn" ? "ಈ ಪೆಟ್ಟಿಗೆಯ ಕೆಲವು ಪದಾರ್ಥ ಖಾಲಿಯಾಗಿದೆ." : "Something in this box is sold out. Please choose another.");
+      return;
+    }
+    setError("");
     setBoxNote(
-      `Gift Basket Note: "${giftNote}" | To: ${recipientName} (${recipientCity}) | With love, ${senderName}`
+      `GIFT (${selectedMeal.title}) | To: ${recipientName.trim()}${recipientCity.trim() ? `, ${recipientCity.trim()}` : ""} | Note: ${giftNote.trim()} | From: ${senderName.trim()}`
     );
     addMealToPlate(selectedMeal);
     setSentSuccess(true);
@@ -69,13 +79,13 @@ export function GiftTableSection() {
 
               {/* 4 Compact Visual Tiles */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {MEAL_PLATES.slice(0, 4).map((meal) => {
+                {meals.map((meal) => {
                   const isSelected = selectedMeal.id === meal.id;
                   return (
                     <button
                       key={meal.id}
                       type="button"
-                      onClick={() => setSelectedMeal(meal)}
+                      onClick={() => setMealId(meal.id)}
                       className={`text-left p-3 rounded-2xl border transition-smooth cursor-pointer flex items-center gap-3.5 relative ${
                         isSelected
                           ? "bg-[#F4EFE6] border-[#5F252D] ring-2 ring-[#5F252D]/20 shadow-sm"
@@ -84,17 +94,7 @@ export function GiftTableSection() {
                     >
                       {/* Thumbnail photo */}
                       <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-[#D9CFBF] bg-[#F4EFE6] relative">
-                        <Image
-                          src="/bharani.jpg"
-                          alt={meal.title}
-                          fill
-                          sizes="56px"
-                          className="object-cover"
-                        />
-                        <div
-                          className="absolute inset-0 opacity-20"
-                          style={{ backgroundColor: meal.colors[0] }}
-                        />
+                        <ProductPhoto product={catalog.getProduct(meal.includedProductIds[0])!} lang={lang} sizes="56px" label={false} />
                       </div>
 
                       {/* Content */}
@@ -143,14 +143,14 @@ export function GiftTableSection() {
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {includedProducts.map((prod, idx) => (
+                  {includedProducts.map((prod) => (
                     <span
                       key={prod.id}
                       className="inline-flex items-center gap-1 text-[11px] font-medium bg-[#FAF9F5] text-[#1D1A17] border border-[#E0D5C3] px-2.5 py-1 rounded-lg"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-[#5F252D]" />
                       <span>{lang === "kn" ? prod.kannadaTitle : prod.title}</span>
-                      <span className="text-[#8A7E72] text-[10px]">({prod.variants[0]?.weight || "Standard"})</span>
+                      <span className="text-[#8A7E72] text-[10px]">({prod.variants[0].weight})</span>
                     </span>
                   ))}
                 </div>
@@ -198,6 +198,7 @@ export function GiftTableSection() {
                   <input
                     type="text"
                     value={recipientName}
+                    maxLength={50}
                     onChange={(e) => setRecipientName(e.target.value)}
                     placeholder="e.g. Priya"
                     className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
@@ -211,8 +212,9 @@ export function GiftTableSection() {
                   <input
                     type="text"
                     value={recipientCity}
+                    maxLength={50}
                     onChange={(e) => setRecipientCity(e.target.value)}
-                    placeholder="e.g. London, Mysuru"
+                    placeholder="e.g. Mysuru, Pune"
                     className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
                   />
                 </div>
@@ -224,6 +226,7 @@ export function GiftTableSection() {
                   <input
                     type="text"
                     value={senderName}
+                    maxLength={50}
                     onChange={(e) => setSenderName(e.target.value)}
                     placeholder="e.g. Amrutha"
                     className="w-full p-2.5 bg-[#FBF8F2] border border-[#D9CFBF] rounded-xl text-xs text-[#1D1A17] focus:outline-hidden focus:border-[#5F252D]"
@@ -246,11 +249,12 @@ export function GiftTableSection() {
                   : `Pack & Gift This Basket (₹${selectedMeal.price})`}
               </span>
             </button>
+            {error && <p role="alert" className="text-xs text-[#B45431] font-semibold mt-2.5">{error}</p>}
             {sentSuccess && (
               <span className="text-xs text-[#506D41] font-semibold mt-2.5 inline-flex items-center gap-1.5 animate-in fade-in">
                 <Check className="w-3.5 h-3.5 text-[#506D41]" />
                 <span>
-                  {lang === "kn" ? "ಉಡುಗೊರೆ ತಟ್ಟೆ ತಟ್ಟೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!" : "Gift meal and handwritten card added to your plate!"}
+                  {lang === "kn" ? "ಉಡುಗೊರೆ ತಟ್ಟೆ ತಟ್ಟೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!" : "Added to your plate! Enter their address at checkout."}
                 </span>
               </span>
             )}
@@ -356,7 +360,7 @@ export function GiftTableSection() {
               {/* Personal Handwritten Message in Royal Blue Ink */}
               <div className="min-h-[100px] flex items-center">
                 <p className="font-handwriting text-xl sm:text-[25px] text-[#1E3A8A] leading-relaxed italic tracking-wide">
-                  "{giftNote || (lang === "kn" ? "ನಿಮ್ಮ ಸಂದೇಶ ಇಲ್ಲಿ ಸುಂದರ ಕೈಬರಹದಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ..." : "Your personal note appears here in Amma's kitchen handwriting...")}"
+                  &ldquo;{giftNote || (lang === "kn" ? "ನಿಮ್ಮ ಸಂದೇಶ ಇಲ್ಲಿ ಸುಂದರ ಕೈಬರಹದಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ..." : "Your personal note appears here in Amma's kitchen handwriting...")}&rdquo;
                 </p>
               </div>
 
