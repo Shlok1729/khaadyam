@@ -97,8 +97,12 @@ export function Header() {
               {lang === "kn" ? "ನಮ್ಮ ಕತೆ" : "Our Story"}
             </Link>
             <Link
-              href="/#memory-wall"
-              className="hover:text-[#5F252D] transition-smooth relative py-1 hover:border-b-2 hover:border-[#5F252D]"
+              href="/memory-wall"
+              className={`hover:text-[#5F252D] transition-smooth relative py-1 ${
+                pathname === "/memory-wall"
+                  ? "text-[#5F252D] font-bold border-b-2 border-[#5F252D]"
+                  : "hover:border-b-2 hover:border-[#5F252D]"
+              }`}
             >
               {lang === "kn" ? "ನೆನಪಿನ ಗೋಡೆ" : "Memory Wall"}
             </Link>
@@ -200,11 +204,11 @@ export function Header() {
               <ArrowRight className="w-4 h-4 text-[#6B6157]" />
             </Link>
             <Link
-              href="/#memory-wall"
+              href="/memory-wall"
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-between text-base font-medium text-[#1D1A17] py-2 border-b border-[#E2D9CA]"
             >
-              <span>{lang === "kn" ? "ನೆನಪಿನ ಗೋಡೆ" : "Memory Wall"}</span>
+              <span className={pathname === "/memory-wall" ? "font-bold text-[#5F252D]" : ""}>{lang === "kn" ? "ನೆನಪಿನ ಗೋಡೆ" : "Memory Wall"}</span>
               <ArrowRight className="w-4 h-4 text-[#6B6157]" />
             </Link>
             {([["/account", "My account", "ನನ್ನ ಖಾತೆ"], ["/track", "Track your order", "ಆರ್ಡರ್ ಎಲ್ಲಿದೆ"]] as const).map(([href, en, kn]) => (

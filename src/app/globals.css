@@ -65,41 +65,6 @@ body {
   background: #B6A995;
 }
 
-@theme inline {
-  --animate-scroll: scroll var(--animation-duration, 40s) var(--animation-direction, normal) linear infinite;
-
-  @keyframes scroll {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(calc(-50% - 0.5rem));
-    }
-  }
-}
-
-@keyframes scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(calc(-50% - 0.5rem));
-  }
-}
-
-.animate-scroll {
-  animation-name: scroll !important;
-  animation-duration: var(--animation-duration, 40s) !important;
-  animation-timing-function: linear !important;
-  animation-iteration-count: infinite !important;
-  animation-direction: var(--animation-direction, normal) !important;
-}
-
-.animate-scroll:hover,
-.scroller:hover .animate-scroll {
-  animation-play-state: paused !important;
-}
-
 /* Scroll effects. See src/components/ScrollEffects.tsx */
 [data-waiting] {
   opacity: 0;
@@ -121,12 +86,6 @@ body {
   from {
     opacity: 0;
     transform: translateY(0.5em);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-scroll {
-    animation: none !important;
   }
 }
 
@@ -156,7 +115,7 @@ section[id] {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.42;
+  opacity: var(--grain, 0.42);
   mix-blend-mode: multiply;
   background-size: 420px 420px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02 .024' numOctaves='6' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .1 0 0 0 0 .04 0 0 0 2 -.75'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23a)'/%3E%3C/svg%3E");

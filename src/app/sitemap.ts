@@ -10,6 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "",
     "/pantry",
     "/our-story",
+    "/memory-wall",
     ...(await loadProducts()).map((p) => `/product/${p.slug}`),
     ...POLICIES.map((p) => `/policies/${p.slug}`),
   ].map((path) => ({ url: SITE.url + path }));

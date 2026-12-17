@@ -115,7 +115,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#memory-wall" className="hover:text-white transition-colors duration-150">
+                <Link href="/memory-wall" className="hover:text-white transition-colors duration-150">
                   {lang === "kn" ? "ನೆನಪಿನ ಗೋಡೆ" : "The Memory Wall"}
                 </Link>
               </li>
