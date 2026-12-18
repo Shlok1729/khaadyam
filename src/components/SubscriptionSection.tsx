@@ -67,7 +67,7 @@ export function SubscriptionSection() {
             <div className="grid grid-cols-3 p-1 rounded-full bg-[#EBE0CC]">
               {WAYS.map(([id, label, labelKn]) => (
                 <button key={id} type="button" aria-pressed={way === id} onClick={() => setWay(id)}
-                  className={`h-11 rounded-full text-[13px] sm:text-sm font-semibold transition-smooth cursor-pointer ${way === id ? "bg-[#5F252D] text-[#FFF6E4]" : "text-[#4A4038] hover:text-[#1D1A17]"}`}>
+                  className={`h-11 rounded-full text-[13px] max-md:text-sm max-md:leading-tight max-md:px-1 sm:text-sm font-semibold transition-smooth cursor-pointer ${way === id ? "bg-[#5F252D] text-[#FFF6E4]" : "text-[#4A4038] hover:text-[#1D1A17]"}`}>
                   {kn ? labelKn : label}
                 </button>
               ))}
@@ -101,19 +101,20 @@ export function SubscriptionSection() {
                 )}
                 <div className="flex flex-col gap-2">
                   <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="font-semibold">{kn ? "ಇನ್ನಷ್ಟು ಸೇರಿಸಿ" : "Add more"}</span>
-                    <Link href="/pantry" className="text-[#5F252D] font-medium underline underline-offset-4">{kn ? "ಎಲ್ಲಾ ಪದಾರ್ಥಗಳು" : "See everything"}</Link>
+                    <span className="font-semibold max-md:text-base">{kn ? "ಇನ್ನಷ್ಟು ಸೇರಿಸಿ" : "Add more"}</span>
+                    <Link href="/pantry" className="max-md:min-h-11 max-md:flex max-md:items-center max-md:text-base text-[#5F252D] font-medium underline underline-offset-4">{kn ? "ಎಲ್ಲಾ ಪದಾರ್ಥಗಳು" : "See everything"}</Link>
                   </div>
-                  <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-5 px-5 md:-mx-7 md:px-7">
-                    {extras.map((p) => (
+                  {/* A sideways row on wide screens; on phones the first four in two columns */}
+                  <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-5 px-5 md:-mx-7 md:px-7 max-md:grid max-md:grid-cols-2 max-md:overflow-visible max-md:mx-0 max-md:px-0">
+                    {extras.map((p, i) => (
                       <button key={p.id} type="button"
                         onClick={() => {
                           addToCustomList(p, p.variants[0]);
                           showToast(kn ? `${p.kannadaTitle} ಪಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ!` : `Added ${p.title} to your monthly list`);
                         }}
-                        className="shrink-0 h-12 pl-1.5 pr-4 rounded-full border border-[#D5C6A8] hover:bg-[#EBE0CC] text-sm font-medium whitespace-nowrap flex items-center gap-2 cursor-pointer transition-smooth">
-                        <span className="relative w-9 h-9 rounded-full overflow-hidden"><Image src={bowlPicture(p)} alt="" fill sizes="54px" className="scale-[1.45]" /></span>
-                        {name(p)} <Plus className="w-3.5 h-3.5" />
+                        className={`shrink-0 h-12 pl-1.5 pr-4 rounded-full border border-[#D5C6A8] hover:bg-[#EBE0CC] text-sm font-medium whitespace-nowrap flex items-center gap-2 cursor-pointer transition-smooth max-md:relative max-md:min-w-0 max-md:h-auto max-md:min-h-14 max-md:py-1.5 max-md:pr-3 max-md:gap-1.5 max-md:rounded-2xl max-md:whitespace-normal max-md:text-left max-md:leading-tight ${i >= 4 ? "max-md:hidden" : ""}`}>
+                        <span className="relative w-9 h-9 max-md:w-8 max-md:h-8 shrink-0 rounded-full overflow-hidden"><Image src={bowlPicture(p)} alt="" fill sizes="54px" className="scale-[1.45]" /></span>
+                        {name(p)} <Plus className="w-3.5 h-3.5 shrink-0 max-md:absolute max-md:left-5 max-md:bottom-1.5 max-md:size-4.5 max-md:p-0.5 max-md:rounded-full max-md:bg-[#5F252D] max-md:text-[#FFF6E4]" />
                       </button>
                     ))}
                   </div>
@@ -146,9 +147,9 @@ export function SubscriptionSection() {
                   const saving = TENURE_DISCOUNT[months] * 100;
                   return (
                     <button key={months} type="button" aria-pressed={on} onClick={() => setSubscriptionTenure(months)}
-                      className={`rounded-2xl border-2 py-2.5 cursor-pointer transition-smooth ${on ? "border-[#5F252D] bg-white" : "border-[#E2D6C0] hover:border-[#B9A67F]"}`}>
+                      className={`rounded-2xl border-2 py-2.5 max-md:px-1 max-md:leading-tight cursor-pointer transition-smooth ${on ? "border-[#5F252D] bg-white" : "border-[#E2D6C0] hover:border-[#B9A67F]"}`}>
                       <span className="block text-base font-semibold">{kn ? `${monthsKn} ತಿಂಗಳು` : `${months} months`}</span>
-                      <span className="block text-sm text-[#4B5E2E]">{saving ? (kn ? `${saving}% ಉಳಿತಾಯ` : `Save ${saving}%`) : <span className="text-[#5A5048]">{kn ? "ಪೂರ್ಣ ಬೆಲೆ" : "Full price"}</span>}</span>
+                      <span className="block text-sm text-[#4B5E2E] max-md:mt-0.5">{saving ? (kn ? `${saving}% ಉಳಿತಾಯ` : `Save ${saving}%`) : <span className="text-[#5A5048]">{kn ? "ಪೂರ್ಣ ಬೆಲೆ" : "Full price"}</span>}</span>
                     </button>
                   );
                 })}
