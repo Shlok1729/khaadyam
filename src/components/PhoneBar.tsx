@@ -30,7 +30,8 @@ export function PhoneBar() {
     return () => clearTimeout(timer);
   }, [plateItemCount]);
 
-  if (pathname.startsWith("/admin")) return null;
+  // Checkout keeps the customer on the task: its own pay bar takes this place.
+  if (pathname.startsWith("/admin") || pathname === "/checkout") return null;
 
   const LINKS: [href: string, en: string, kannada: string, Icon: typeof House, current: boolean][] = [
     ["/", "Home", "ಮುಖಪುಟ", House, pathname === "/"],

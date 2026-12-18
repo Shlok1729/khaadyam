@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, Lock } from "lucide-react";
 import { box, Field, link, quiet, submit as button, useWords } from "@/app/account/ui";
 import { ItemsPlate, OrderSummary } from "@/components/OrderParts";
+import { onScroll } from "@/components/ScrollEffects";
 import { ServingPlate } from "@/components/ServingPlate";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { Catalog, linesForProducts } from "@/data/catalog";
@@ -77,6 +78,11 @@ export function CheckoutForm({ plan, account, online, cod }: {
   const [error, setError] = useState("");
   /** The order already made for exactly this request, so paying again after closing the payment window does not make another. */
   const made = useRef<{ request: string; result: Record<string, string> } | null>(null);
+  /** The pay button in the summary. While it is below the screen, phones show a pay bar instead. */
+  const pay = useRef<HTMLButtonElement>(null);
+  const [payBelow, setPayBelow] = useState(false);
+  const filled = Boolean(plan) || plateItems.length > 0; // the plate arrives from this device after the first paint
+  useEffect(() => onScroll(() => setPayBelow((pay.current?.getBoundingClientRect().top ?? 0) > window.innerHeight)), [filled]);
 
   const channels: Channel[] = [
     ...(online ? (["razorpay"] as const) : []),
@@ -154,6 +160,13 @@ export function CheckoutForm({ plan, account, online, cod }: {
     }
   }
 
+  const count = items.reduce((sum, { quantity }) => sum + quantity, 0);
+  const payLabel = busy ? t("Please wait…", "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…")
+    : plan ? t(`Start, and pay ₹${quote.total}`, `ಶುರುಮಾಡಿ, ₹${quote.total} ಪಾವತಿಸಿ`)
+    : channel === "razorpay" ? t(`Pay ₹${quote.total}`, `₹${quote.total} ಪಾವತಿಸಿ`)
+    : t("Place my order", "ಆರ್ಡರ್ ಮಾಡಿ");
+  const summaryTitle = subscription ? (kn ? subscription.nameKn : subscription.name) : t("Your plate", "ನಿಮ್ಮ ತಟ್ಟೆ");
+
   if (items.length === 0) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center text-center px-4 py-14">
@@ -167,7 +180,7 @@ export function CheckoutForm({ plan, account, online, cod }: {
   }
 
   return (
-    <main className="w-full max-w-6xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
+    <main className="w-full max-w-6xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20 max-md:pb-32">
       <h1 className={`text-4xl md:text-5xl leading-tight ${serif}`}>{plan ? t("Start your monthly box", "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ ಶುರುಮಾಡಿ") : t("Checkout", "ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಿ")}</h1>
       {!account && (
         <p className="mt-2 text-base md:text-lg text-[#5A5048]">
@@ -176,6 +189,18 @@ export function CheckoutForm({ plan, account, online, cod }: {
           {t(" to use your saved addresses.", ".")}
         </p>
       )}
+      {/* Phones see what they are paying for first; the full summary is at the end */}
+      <a href="#summary" className="md:hidden mt-5 flex items-center gap-3 rounded-2xl bg-[#EFE5D6] p-3 pr-4">
+        <ItemsPlate items={lines} still className="w-14 shrink-0" />
+        <span className="flex-1 min-w-0 leading-tight">
+          <span className={`block text-lg truncate ${serif}`}>{summaryTitle}</span>
+          <span className="block text-sm text-[#5A5048]">{t(`${count} ${count === 1 ? "item" : "items"}`, `${count} ಪದಾರ್ಥ`)}</span>
+        </span>
+        <span className="text-right leading-tight">
+          <strong className="block text-lg font-semibold">₹{quote.total}{plan && <span className="text-sm font-normal">{t(" a month", " / ತಿಂಗಳು")}</span>}</strong>
+          <span className="text-sm text-[#5F252D] underline underline-offset-4">{t("See all", "ಎಲ್ಲಾ ನೋಡಿ")}</span>
+        </span>
+      </a>
       <form onSubmit={submit} className="mt-8 md:mt-10 grid lg:grid-cols-[minmax(0,1fr)_26rem] gap-x-14 gap-y-10 items-start">
         <div className="flex flex-col gap-10 md:gap-12">
           {plan && (
@@ -269,9 +294,9 @@ export function CheckoutForm({ plan, account, online, cod }: {
           )}
         </div>
 
-        <aside className="rounded-3xl bg-[#EFE5D6] p-5 md:p-8 lg:sticky lg:top-24">
+        <aside id="summary" className="rounded-3xl bg-[#EFE5D6] p-5 md:p-8 lg:sticky lg:top-24 max-md:scroll-mt-24">
           <ItemsPlate items={lines} className="w-44 md:w-52 mx-auto mt-1 mb-5" />
-          <h2 className={`mb-1 text-2xl md:text-3xl leading-tight ${serif}`}>{subscription ? (kn ? subscription.nameKn : subscription.name) : t("Your plate", "ನಿಮ್ಮ ತಟ್ಟೆ")}</h2>
+          <h2 className={`mb-1 text-2xl md:text-3xl leading-tight ${serif}`}>{summaryTitle}</h2>
           <OrderSummary items={lines} {...quote} monthly={Boolean(plan)} />
           {plan && (
             <p className="mt-4 text-base leading-relaxed text-[#3D352E]">
@@ -280,12 +305,9 @@ export function CheckoutForm({ plan, account, online, cod }: {
           )}
           {error && <p role="alert" className="mt-5 px-4 py-3 rounded-xl bg-[#F6E1DA] text-base text-[#7A1F14]">{kn ? soldOutKn(translate(error)) : error}</p>}
           {channel ? (
-            <button disabled={busy} className={`${button} mt-5! w-full flex items-center justify-center gap-2`}>
+            <button ref={pay} disabled={busy} className={`${button} mt-5! w-full flex items-center justify-center gap-2`}>
               {channel === "razorpay" && !busy && <Lock aria-hidden className="w-4 h-4" />}
-              {busy ? t("Please wait…", "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…")
-                : plan ? t(`Start, and pay ₹${quote.total}`, `ಶುರುಮಾಡಿ, ₹${quote.total} ಪಾವತಿಸಿ`)
-                : channel === "razorpay" ? t(`Pay ₹${quote.total}`, `₹${quote.total} ಪಾವತಿಸಿ`)
-                : t("Place my order", "ಆರ್ಡರ್ ಮಾಡಿ")}
+              {payLabel}
             </button>
           ) : (
             <p className="mt-5 text-base leading-relaxed">
@@ -294,6 +316,20 @@ export function CheckoutForm({ plan, account, online, cod }: {
             </p>
           )}
         </aside>
+
+        {/* On phones, the total and the pay button stay in reach until the real one comes into view */}
+        {channel && (
+          <div inert={!payBelow} className={`md:hidden fixed inset-x-0 bottom-0 z-30 bg-[#FAF9F5]/95 backdrop-blur-md border-t border-[#D9CFBF] px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center gap-4 transition-[translate,opacity] duration-300 motion-reduce:transition-none ${payBelow ? "" : "translate-y-full opacity-0 pointer-events-none"}`}>
+            <p className="leading-tight">
+              <span className="block text-sm text-[#5A5048]">{plan ? t("Each month", "ಪ್ರತಿ ತಿಂಗಳು") : t("Total", "ಒಟ್ಟು")}</span>
+              <strong className={`block text-2xl font-normal ${serif}`}>₹{quote.total}</strong>
+            </p>
+            <button disabled={busy} className={`${button} mt-0! flex-1 min-w-0 px-4 flex items-center justify-center gap-2`}>
+              {channel === "razorpay" && !busy && <Lock aria-hidden className="w-4 h-4 shrink-0" />}
+              <span className="truncate">{payLabel}</span>
+            </button>
+          </div>
+        )}
       </form>
     </main>
   );
