@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PlateDrawer } from "@/components/PlateDrawer";
 import { ProductModal } from "@/components/ProductModal";
+import { PhoneBar } from "@/components/PhoneBar";
 
 export function Providers({ products, children }: { products: Product[]; children: React.ReactNode }) {
   return (
@@ -24,6 +25,7 @@ export function Providers({ products, children }: { products: Product[]; childre
 
         {/* Global Footer */}
         <Footer />
+        <PhoneBar />
       </div>
     </KhaadyamProvider>
   );

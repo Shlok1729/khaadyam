@@ -70,7 +70,7 @@ export function Footer() {
                 <ul>
                   {column.links.map(([href, en, inKannada]) => (
                     <li key={href}>
-                      <Link href={href} className="inline-block py-1.5 text-base leading-snug underline decoration-transparent hover:decoration-[#FFCF70] underline-offset-4 transition-smooth">
+                      <Link href={href} className="inline-block py-1.5 max-md:py-3 text-base leading-snug underline decoration-transparent hover:decoration-[#FFCF70] underline-offset-4 transition-smooth">
                         {kn ? inKannada : en}
                       </Link>
                     </li>

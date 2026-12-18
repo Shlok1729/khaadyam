@@ -80,8 +80,8 @@ function Meals({ onAdded }: { onAdded: (message: string) => void }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] gap-5 lg:gap-12">
-        {/* Names slide sideways on phones and stack beside the plate on wide screens */}
-        <div className="flex lg:flex-col gap-2 lg:gap-0 lg:justify-between overflow-x-auto scrollbar-none -mx-4 px-4 lg:mx-0 lg:px-0">
+        {/* Names sit in two columns on phones, slide sideways on tablets and stack beside the plate on wide screens */}
+        <div className="flex lg:flex-col gap-2 lg:gap-0 lg:justify-between overflow-x-auto scrollbar-none -mx-4 px-4 lg:mx-0 lg:px-0 max-md:grid max-md:grid-cols-2 max-md:overflow-visible max-md:mx-0 max-md:px-0">
           {catalog.meals.map((m) => {
             const on = m.id === meal.id;
             return (
@@ -94,12 +94,12 @@ function Meals({ onAdded }: { onAdded: (message: string) => void }) {
                   const strip = event.currentTarget.parentElement!;
                   strip.scrollTo({ left: event.currentTarget.offsetLeft - strip.offsetLeft - 16, behavior: "smooth" });
                 }}
-                className={`shrink-0 text-left cursor-pointer transition-smooth rounded-full px-5 h-12 lg:h-auto lg:flex-1 lg:rounded-none lg:px-0 lg:py-4 lg:border-b lg:last:border-0 border-[#D9CFBF] lg:flex lg:flex-col lg:justify-center lg:bg-transparent ${
+                className={`shrink-0 text-left max-md:text-center max-md:px-3 max-md:min-w-0 cursor-pointer transition-smooth rounded-full px-5 h-12 lg:h-auto lg:flex-1 lg:rounded-none lg:px-0 lg:py-4 lg:border-b lg:last:border-0 border-[#D9CFBF] lg:flex lg:flex-col lg:justify-center lg:bg-transparent ${
                   on ? "bg-[#5F252D] text-[#F4EFE6] lg:text-[#5F252D]" : "bg-[#EFE5D6] text-[#3D352E] lg:text-[#6B6157] lg:hover:text-[#1D1A17]"
                 }`}
               >
-                <span className="flex items-baseline justify-between gap-4">
-                  <span className={`whitespace-nowrap text-base transition-[font-size] duration-300 ${serif} ${on ? "lg:text-4xl" : "lg:text-[1.7rem]"}`}>{kn ? m.kannadaTitle : m.title}</span>
+                <span className="flex items-baseline justify-between max-md:justify-center gap-4">
+                  <span className={`whitespace-nowrap max-md:truncate text-base transition-[font-size] duration-300 ${serif} ${on ? "lg:text-4xl" : "lg:text-[1.7rem]"}`}>{kn ? m.kannadaTitle : m.title}</span>
                   <span className="hidden lg:inline text-lg font-medium">₹{m.price}</span>
                 </span>
                 {on && <span className="hidden lg:block mt-1.5 text-base text-[#5A5048]">{kn ? m.kannadaDescription : m.description}</span>}
@@ -146,7 +146,7 @@ function Meals({ onAdded }: { onAdded: (message: string) => void }) {
         </div>
       </div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <a href="#subscribe" className="text-sm md:text-base font-medium text-[#5F252D] underline underline-offset-4 decoration-[#5F252D]/30 hover:decoration-[#5F252D]">
+        <a href="#subscribe" className="max-md:self-start max-md:min-h-11 max-md:flex max-md:items-center text-sm max-md:text-base md:text-base font-medium text-[#5F252D] underline underline-offset-4 decoration-[#5F252D]/30 hover:decoration-[#5F252D]">
           {kn ? "ಪ್ರತಿ ತಿಂಗಳೂ ಬೇಕೇ? ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ ನೋಡಿ" : "Want this every month? See the monthly box"}
         </a>
         <PictureNote products={products} />

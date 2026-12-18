@@ -265,8 +265,8 @@ const SCENES = {
 };
 
 /** A small painted wall for a card. */
-export const WallScene = ({ scene, wall }: { scene: keyof typeof SCENES; wall: string }) => (
-  <div className="wall h-52 rounded-xl overflow-hidden text-[#F8EBD2] flex items-end justify-center" style={{ "--wall": wall } as React.CSSProperties}>
+export const WallScene = ({ scene, wall, className = "" }: { scene: keyof typeof SCENES; wall: string; className?: string }) => (
+  <div className={`wall h-52 ${className} rounded-xl overflow-hidden text-[#F8EBD2] flex items-end justify-center`} style={{ "--wall": wall } as React.CSSProperties}>
     <svg viewBox="0 -150 300 178" aria-hidden className="h-full w-full" preserveAspectRatio="xMidYMax meet">
       {SCENES[scene]}
       <g transform="translate(-160 0)"><Border y={6} width={624} /></g>

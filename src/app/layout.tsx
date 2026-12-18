@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Tenor_Sans, Noto_Sans_Kannada, Plus_Jakarta_Sans, Caveat } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
@@ -40,6 +40,9 @@ export const metadata: Metadata = {
     "Karnataka chutneys, chatnipudi, masala powders, rice mixes, papads, pickles and snacks from a Davangere kitchen. Order once or every month.",
   openGraph: { siteName: "Khaadyam", type: "website", locale: "en_IN", images: ["/logo.png"] },
 };
+
+// Lets the phone bar sit clear of the home indicator on phones with no button.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 // Pages are rebuilt in the background at most once a minute.
 export const revalidate = 60;

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BuyControls } from "@/components/BuyControls";
 import { ProductCard } from "@/components/ProductCard";
 import { PictureNote, ProductPhoto } from "@/components/ProductPhoto";
+import { onScroll } from "@/components/ScrollEffects";
 import { ServingPlate } from "@/components/ServingPlate";
 import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
@@ -19,6 +20,7 @@ export function ProductDetail({ initial }: { initial: Product }) {
   const meal = catalog.meals.find((m) => m.includedProductIds.includes(product.id));
   const kn = lang === "kn";
   const serif = kn ? "font-kannada" : "font-serif-brand";
+  const buy = useRef<HTMLDivElement>(null);
 
   // The ones after this in the pantry, its own family first
   const index = catalog.products.findIndex((p) => p.id === product.id);
@@ -43,6 +45,7 @@ export function ProductDetail({ initial }: { initial: Product }) {
   return (
     <main className="w-full">
       {toast}
+      <PhoneBuyBar product={product} watch={buy} />
       <section className="wall overflow-x-clip text-[#FFF6E4]" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.2 } as React.CSSProperties}>
         <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 pt-2 md:pt-5 pb-8 md:pb-14">
           <nav aria-label={kn ? "ನೀವು ಇಲ್ಲಿದ್ದೀರಿ" : "Breadcrumb"} className="flex items-center gap-2 text-base">
@@ -64,7 +67,7 @@ export function ProductDetail({ initial }: { initial: Product }) {
                 {!kn && <p lang="kn" className="font-kannada text-xl md:text-2xl text-[#FFCF70] mt-2 md:mt-3">{product.kannadaTitle}</p>}
                 {!kn && product.tagline && <p className="text-base md:text-xl mt-2 md:mt-4">{product.tagline}</p>}
               </div>
-              <BuyControls product={product} dark />
+              <div ref={buy} className="contents"><BuyControls product={product} dark /></div>
             </div>
           </div>
         </div>
@@ -134,5 +137,41 @@ function WholeMeal({ meal, product }: { meal: MealPlate; product: Product }) {
         <ServingPlate products={products} label={(p) => (kn ? p.kannadaTitle : p.title)} onOpen={openProduct} className="w-[88%] max-w-[29rem] mx-auto" />
       </div>
     </section>
+  );
+}
+
+/**
+ * Phones only: once the buy buttons have scrolled away, a slim bar above the phone bar keeps "Add to plate" in reach.
+ * It steps aside when the buttons are back in view, and at the foot of the page.
+ */
+function PhoneBuyBar({ product, watch }: { product: Product; watch: React.RefObject<HTMLDivElement | null> }) {
+  const { lang, addToPlate, isSoldOut } = useKhaadyam();
+  const kn = lang === "kn";
+  const [shown, setShown] = useState(false);
+  useEffect(
+    () =>
+      onScroll(() => {
+        const passed = (watch.current?.firstElementChild?.getBoundingClientRect().bottom ?? 1) < 80;
+        const footer = document.querySelector("footer");
+        const atFoot = footer ? footer.getBoundingClientRect().top < window.innerHeight : false;
+        setShown(passed && !atFoot);
+      }),
+    [watch]
+  );
+  if (isSoldOut(product.id)) return null;
+  const variant = product.variants[0];
+  const choose = product.variants.length > 1;
+  return (
+    <div inert={!shown} className={`md:hidden print:hidden fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-full bg-[#5F252D] text-[#FFF6E4] shadow-[0_8px_24px_rgb(29_26_23/0.25)] pl-5 pr-1.5 py-1.5 flex items-center gap-3 transition-[translate,opacity] duration-300 motion-reduce:transition-none ${shown ? "" : "translate-y-6 opacity-0 pointer-events-none"}`}>
+      <p className="flex-1 min-w-0 leading-tight">
+        <span className={`block truncate text-base ${kn ? "font-kannada" : "font-serif-brand"}`}>{kn ? product.kannadaTitle : product.title}</span>
+        <span className="block text-sm text-[#EAD3C2]">₹{variant.price} · {variant.weight}</span>
+      </p>
+      <button type="button"
+        onClick={() => (choose ? watch.current?.firstElementChild?.scrollIntoView({ behavior: "smooth", block: "center" }) : addToPlate(product, variant, 1))}
+        className="h-12 px-5 rounded-full bg-[#FFCF70] hover:bg-[#FFDD95] text-[#4A1820] text-base font-semibold whitespace-nowrap cursor-pointer">
+        {choose ? (kn ? "ಪ್ಯಾಕ್ ಆರಿಸಿ" : "Choose a pack") : kn ? "ತಟ್ಟೆಗೆ ಹಾಕಿ" : "Add to plate"}
+      </button>
+    </div>
   );
 }

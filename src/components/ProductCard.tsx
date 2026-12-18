@@ -8,7 +8,7 @@ import { useKhaadyam } from "@/context/KhaadyamContext";
 import { Product } from "@/data/catalog";
 
 /** A small card. Amma's note and the rest are in the quick view and on the product page. */
-export function ProductCard({ prod, onAdded }: { prod: Product; onAdded: (message: string) => void }) {
+export function ProductCard({ prod, onAdded, className = "" }: { prod: Product; onAdded: (message: string) => void; className?: string }) {
   const { lang, addToPlate, addToCustomList, customList, openProduct, isSoldOut } = useKhaadyam();
   const kn = lang === "kn";
   const variant = prod.variants[0];
@@ -18,7 +18,7 @@ export function ProductCard({ prod, onAdded }: { prod: Product; onAdded: (messag
   const monthlyLabel = kn ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ ಸೇರಿಸಿ" : "Add to monthly box";
 
   return (
-    <article className="group flex flex-col gap-3">
+    <article className={`group flex flex-col gap-3 ${className}`}>
       <button
         type="button"
         onClick={(event) => openProduct(prod, event.currentTarget)}

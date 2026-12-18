@@ -337,3 +337,11 @@ html:has(dialog[open]) {
     opacity: 0;
   }
 }
+
+/* The Plate in the phone bar hops when something is added. */
+@keyframes plate-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-5px) scale(1.12); }
+}
+.plate-hop { animation: plate-hop 0.45s ease-out; }
+@media (prefers-reduced-motion: reduce) { .plate-hop { animation: none; } }
