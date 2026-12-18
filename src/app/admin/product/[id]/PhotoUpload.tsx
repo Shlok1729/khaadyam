@@ -3,6 +3,7 @@
 import Image from "next/image";
 import React, { useState, useTransition } from "react";
 import { removePhoto, savePhoto } from "../../actions";
+import { main, quiet } from "@/lib/styles";
 
 const MAX_SIDE = 1400;
 const MAX_BYTES = 900_000;
@@ -28,6 +29,7 @@ async function shrink(file: File): Promise<Blob> {
 export function PhotoUpload({ id, image }: { id: string; image: string }) {
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
+  const [asking, setAsking] = useState(false);
 
   const upload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -53,28 +55,29 @@ export function PhotoUpload({ id, image }: { id: string; image: string }) {
   };
 
   return (
-    <section className="flex items-center gap-5 mb-8">
-      <div className="relative w-32 h-32 shrink-0 rounded-2xl overflow-hidden border border-[#D9CFBF] bg-[#FBF8F2] flex items-center justify-center text-xs text-[#6B6157]">
+    <section className="flex flex-wrap items-center gap-5 mb-10 pb-10 border-b border-[#D9CFBF]">
+      <div className="relative size-36 shrink-0 rounded-2xl overflow-hidden bg-[#EFE5D6] flex items-center justify-center text-base text-[#5A5048]">
         {image ? <Image src={image} alt="Current photo" fill sizes="128px" className="object-cover" /> : "No photo yet"}
       </div>
       <div className="flex flex-col items-start gap-2">
-        <label className={`bg-[#5F252D] text-[#F4EFE6] px-6 py-3 rounded-full text-sm font-semibold cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 ${pending ? "opacity-60" : ""}`}>
+        <label className={`${main} focus-within:outline-2 focus-within:outline-offset-2 ${pending ? "opacity-60" : ""}`}>
           {pending ? "Saving…" : image ? "Change photo" : "Add photo"}
           <input type="file" accept="image/*" className="sr-only" disabled={pending} onChange={upload} />
         </label>
-        {image && (
-          <button type="button" disabled={pending} className="text-sm underline cursor-pointer"
-            onClick={() => {
-              if (window.confirm("Remove this photo?")) startTransition(async () => {
-                await removePhoto(id);
-                setMessage("Photo removed.");
-              });
-            }}>
-            Remove photo
-          </button>
+        {image && !asking && <button type="button" disabled={pending} onClick={() => setAsking(true)} className={quiet}>Remove photo</button>}
+        {image && asking && (
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#F6E1DA]/60 px-4 py-3">
+            <span className="text-base font-medium mr-1">Remove this photo?</span>
+            <button type="button" disabled={pending} className={main} onClick={() => startTransition(async () => {
+              await removePhoto(id);
+              setAsking(false);
+              setMessage("Photo removed.");
+            })}>Yes, remove</button>
+            <button type="button" autoFocus onClick={() => setAsking(false)} className="h-12 px-5 rounded-full hover:bg-[#EFE5D6] text-base font-medium cursor-pointer">Keep it</button>
+          </div>
         )}
-        <p className="text-xs text-[#6B6157]">Square photos look best. The photo saves as soon as you choose it.</p>
-        <p role="status" className="text-sm text-[#B45431]">{message}</p>
+        <p className="text-base text-[#5A5048]">Square photos look best. The photo saves as soon as you choose it.</p>
+        <p role="status" className="text-base font-medium text-[#5F252D] empty:hidden">{message}</p>
       </div>
     </section>
   );

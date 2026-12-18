@@ -1,18 +1,19 @@
 "use client";
 
 import { useActionState } from "react";
+import { box, main } from "@/lib/styles";
 import { login } from "../actions";
 
 export function LoginForm() {
   const [error, action, pending] = useActionState(login, "");
   return (
-    <form action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-xs font-semibold">
-        Password
-        <input name="password" type="password" required autoComplete="current-password" className="p-3 bg-white border border-[#D9CFBF] rounded-xl text-sm" />
+    <form action={action} className="flex flex-col gap-5">
+      <label className="flex flex-col gap-1.5 text-base font-medium">
+        Kitchen password
+        <input name="password" type="password" required autoComplete="current-password" className={box} />
       </label>
-      {error && <p role="alert" className="text-sm text-[#B45431]">{error}</p>}
-      <button disabled={pending} className="bg-[#5F252D] disabled:opacity-60 text-[#F4EFE6] py-3 rounded-full text-sm font-semibold cursor-pointer">Log in</button>
+      {error && <p role="alert" className="px-4 py-3 rounded-xl bg-[#F6E1DA] text-base text-[#7A1F14]">{error}</p>}
+      <button disabled={pending} className={`${main} h-14`}>{pending ? "Opening…" : "Open the kitchen"}</button>
     </form>
   );
 }

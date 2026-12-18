@@ -1,6 +1,8 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
+import { box } from "@/lib/styles";
+export { box, link, quiet, submit } from "@/lib/styles";
 import React, { useState } from "react";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 
@@ -53,11 +55,6 @@ const REPLIES_KN: Record<string, string> = {
   "You can save up to 10 addresses. Delete one first.": "10 ವಿಳಾಸಗಳನ್ನು ಮಾತ್ರ ಉಳಿಸಬಹುದು. ಮೊದಲು ಒಂದನ್ನು ಅಳಿಸಿ.",
 };
 
-export const box = "w-full h-14 px-4 rounded-xl bg-white border border-[#B9AB97] text-base focus:outline-2 outline-[#5F252D]";
-export const submit = "mt-1 h-14 rounded-full bg-[#5F252D] hover:bg-[#461920] disabled:opacity-60 disabled:cursor-wait text-[#FFF6E4] text-base font-semibold transition-smooth cursor-pointer";
-/** A second choice beside a main button. */
-export const quiet = "h-12 px-5 rounded-full border border-[#5F252D] text-[#5F252D] hover:bg-[#5F252D] hover:text-[#FFF6E4] disabled:opacity-60 text-base font-semibold transition-smooth inline-flex items-center justify-center cursor-pointer";
-export const link = "text-[#5F252D] font-medium underline underline-offset-4 decoration-[#5F252D]/35 hover:decoration-[#5F252D]";
 
 /** Its id is the name, so give an id where two forms on a page share a name. */
 export function Field({ label, hint, aside, ...props }: { label: string; hint?: string; aside?: React.ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {

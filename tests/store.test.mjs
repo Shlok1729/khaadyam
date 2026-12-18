@@ -219,7 +219,7 @@ test("each monthly charge creates exactly one box", async () => {
   for (let box = 6; box <= 7; box++) await webhook("subscription.charged", { subscription: { entity: sub }, payment: { entity: pay({ amount: discounted * 100 }) } });
   const toPack = await admin("orders");
   assert.equal(toPack.match(/Include gift/g).length, 1);
-  assert.match(toPack, /Monthly box 6 of 12<\/p><ul.*?<\/ul><p[^>]*>Include gift: Brass bharani spoon/);
+  assert.match(toPack, /Monthly box 6 of 12<\/p><p[^>]*>Include gift: Brass bharani spoon/);
   assert.match(await admin("subscriptions"), /Next gift: <strong>Seasonal Malnad tokku<\/strong>, in box 9/);
 });
 

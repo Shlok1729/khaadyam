@@ -48,10 +48,11 @@ export async function updateOrder(form: FormData): Promise<{ error?: string; ok?
 }
 
 /** WhatsApp and cash orders are paid outside the site, so they are marked by hand. */
-export async function markPaid(form: FormData) {
+export async function markPaid(form: FormData): Promise<{ error?: string; ok?: string }> {
   await requireAdmin();
-  await query("UPDATE orders SET payment_status = 'paid', paid_at = now() WHERE id = $1 AND channel IN ('whatsapp', 'cod') AND payment_status = 'pending'", [text(form.get("id"), 64)]);
+  const marked = await query("UPDATE orders SET payment_status = 'paid', paid_at = now() WHERE id = $1 AND channel IN ('whatsapp', 'cod') AND payment_status = 'pending' RETURNING id", [text(form.get("id"), 64)]);
   revalidatePath("/admin");
+  return marked.length ? { ok: "Marked as paid." } : { error: "This order is already paid, or no longer waiting for payment." };
 }
 
 /** Sends the money back through Razorpay. Cash and WhatsApp payments are returned by hand and only recorded here. */
@@ -81,21 +82,29 @@ export async function makeResetLink(form: FormData): Promise<{ error?: string; o
   return { ok: `${SITE.url}${await createResetPath(user.id)}` };
 }
 
-export async function updateSubscription(form: FormData) {
+export async function updateSubscription(form: FormData): Promise<{ error?: string; ok?: string }> {
   await requireAdmin();
   const action = text(form.get("action"), 10);
   if (action !== "pause" && action !== "resume" && action !== "cancel") throw new Error("Unknown action");
   const sub = await getSubscriptionRecord(text(form.get("id"), 64));
-  if (!sub) throw new Error("Subscription not found");
-  const updated = await changeSubscription(sub.razorpay_subscription_id, action);
-  await setSubscriptionStatus(sub.razorpay_subscription_id, updated.status);
+  if (!sub) return { error: "This monthly box no longer exists." };
+  try {
+    const updated = await changeSubscription(sub.razorpay_subscription_id, action);
+    await setSubscriptionStatus(sub.razorpay_subscription_id, updated.status);
+  } catch (error) {
+    console.error(`Could not ${action} subscription ${sub.number}`, error);
+    return { error: "Razorpay did not accept this. Check the subscription in the Razorpay dashboard." };
+  }
   revalidatePath("/admin");
+  return { ok: { pause: "Paused.", resume: "Resumed.", cancel: "Cancelled." }[action] };
 }
 
-export async function setStock(form: FormData) {
+export async function setStock(form: FormData): Promise<{ error?: string; ok?: string }> {
   await requireAdmin();
-  await query("UPDATE products SET sold_out = $2, updated_at = now() WHERE id = $1", [text(form.get("id"), 100), form.get("soldOut") === "true"]);
+  const soldOut = form.get("soldOut") === "true";
+  await query("UPDATE products SET sold_out = $2, updated_at = now() WHERE id = $1", [text(form.get("id"), 100), soldOut]);
   revalidatePath("/", "layout");
+  return { ok: soldOut ? "Marked sold out." : "Back in stock." };
 }
 
 /** Adds a product, or saves changes to one when the form has an id. */
@@ -172,10 +181,14 @@ export async function removePhoto(id: string) {
   revalidatePath("/", "layout");
 }
 
-export async function reviewMemory(form: FormData) {
+export async function reviewMemory(form: FormData): Promise<{ error?: string; ok?: string }> {
   await requireAdmin();
   const id = text(form.get("id"), 64);
-  if (form.get("decision") === "approve") await query("UPDATE memories SET approved = true WHERE id = $1", [id]);
-  else if (form.get("decision") === "delete") await query("DELETE FROM memories WHERE id = $1", [id]);
+  const decision = form.get("decision");
+  if (decision === "approve") await query("UPDATE memories SET approved = true WHERE id = $1", [id]);
+  else if (decision === "delete") await query("DELETE FROM memories WHERE id = $1", [id]);
+  else throw new Error("Unknown decision");
   revalidatePath("/admin");
+  revalidatePath("/memory-wall");
+  return { ok: decision === "approve" ? "It is on the wall." : "Deleted." };
 }
