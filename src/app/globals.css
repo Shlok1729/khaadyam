@@ -49,7 +49,15 @@ body {
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Subtle scrollbars */
+/* No scroll bar beside the page, so it uses the whole width. The wheel, trackpad, touch and keys still scroll it. */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle scrollbars inside the page */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -265,7 +273,6 @@ section[id] {
 /* No scrolling behind an open dialog. */
 html:has(dialog[open]) {
   overflow: hidden;
-  scrollbar-gutter: stable;
 }
 
 /* The quick view. The tapped bowl flies from its card into it, and back when it closes (src/lib/bowl-flight.ts). */
