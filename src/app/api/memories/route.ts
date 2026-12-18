@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   const body = await readBody(request);
   const quote = text(body.quote, 300);
   const author = text(body.author, 60);
-  const city = text(body.city, 60) || "Karnataka";
+  const city = text(body.city, 60);
   if (quote.length < 5 || !author) {
     return Response.json({ error: "Please add your memory and your name." }, { status: 400 });
   }

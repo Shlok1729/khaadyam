@@ -190,7 +190,7 @@ async function Memories() {
   return memories.map((m) => (
     <article key={m.id} className={card}>
       <p>{m.quote}</p>
-      <p className="text-[#6B6157]">{m.author}, {m.city} · {m.approved ? "on the wall" : "waiting"}</p>
+      <p className="text-[#6B6157]">{[m.author, m.city].filter(Boolean).join(", ")} · {m.approved ? "on the wall" : "waiting"}</p>
       <form action={reviewMemory} className="flex gap-2">
         <input type="hidden" name="id" value={m.id} />
         {!m.approved && <button name="decision" value="approve" className={button}>Approve</button>}
