@@ -91,8 +91,8 @@ export function GiftTableSection() {
         </div>
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 lg:gap-12 items-center">
-          <div className="flex flex-col gap-5">
-            <div className="relative aspect-square -my-[5%] max-w-xl w-full mx-auto">
+          <div className="flex flex-col gap-5 max-md:gap-4">
+            <div className="relative aspect-square -my-[5%] max-w-xl max-md:max-w-[min(18rem,80%)] w-full mx-auto">
               <Image src="/thali/basket.webp" alt="" fill sizes="(min-width: 1024px) 500px, 100vw" />
               <ul key={meal.id}>
                 {items.map((item, i) => {
@@ -109,10 +109,10 @@ export function GiftTableSection() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <p className="text-base md:text-lg font-medium leading-relaxed">
+              <p className="text-base md:text-lg font-medium leading-relaxed max-md:text-center">
                 {items.map((item) => `${kn ? item.kannadaTitle : item.title} ${item.variants[0].weight}`).join(", ")}
               </p>
-              <p className="text-sm">
+              <p className="text-sm max-md:text-center max-md:text-[#5A5048]">
                 {kn ? "ಇದು ಚಿತ್ರಣ, ಫೋಟೋ ಅಲ್ಲ. ಉಡುಗೊರೆ ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಬರುತ್ತದೆ." : "This is an illustration, not a photo. The gift travels in a box."}
               </p>
             </div>
@@ -140,7 +140,7 @@ export function GiftTableSection() {
                 </div>
 
                 {/* The address */}
-                <div className="order-1 md:order-2 flex flex-col justify-between gap-5 pb-6 md:pb-0 md:pl-7">
+                <div className="order-1 md:order-2 flex flex-col justify-between gap-5 max-md:gap-2 pb-6 max-md:pb-5 md:pb-0 md:pl-7">
                   <div className="flex justify-between gap-3">
                     <p className="text-[#7E2F1D] leading-tight">
                       <span className="block font-kannada text-lg font-semibold">ಅಂಚೆ ಕಾರ್ಡ್</span>

@@ -29,8 +29,8 @@ function Bowls({ items }: { items: OrderItem[] }) {
   const shown = products.length > 4 ? 3 : 4;
   return (
     <div aria-hidden className="shrink-0 flex">
-      {products.slice(0, shown).map((product) => <Bowl key={product.id} product={product} className="w-16 h-16 not-first:-ml-5 ring-3 ring-[#FAF9F5] bg-[#EFE5D6]" />)}
-      {products.length > shown && <span className="relative w-16 h-16 -ml-5 rounded-full ring-3 ring-[#FAF9F5] bg-[#EFE5D6] text-[#5F252D] text-lg font-semibold flex items-center justify-center">+{products.length - shown}</span>}
+      {products.slice(0, shown).map((product) => <Bowl key={product.id} product={product} className="w-16 h-16 max-md:w-13 max-md:h-13 not-first:-ml-5 max-md:not-first:-ml-4 ring-3 ring-[#FAF9F5] bg-[#EFE5D6]" />)}
+      {products.length > shown && <span className="relative w-16 h-16 max-md:w-13 max-md:h-13 -ml-5 max-md:-ml-4 rounded-full ring-3 ring-[#FAF9F5] bg-[#EFE5D6] text-[#5F252D] text-lg font-semibold flex items-center justify-center">+{products.length - shown}</span>}
     </div>
   );
 }
@@ -98,11 +98,13 @@ function MonthlyBox({ box }: { box: BoxView }) {
   const planName = usePlanName();
   const { kn, t } = useWords();
   return (
-    <article className="flex flex-col sm:flex-row sm:items-center gap-x-10 gap-y-5">
-      <ItemsPlate items={box.items} className="shrink-0 w-44 md:w-56 max-sm:mx-auto" />
-      <div>
-        <h3 className={`text-2xl md:text-3xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`}>{planName(box.name)}</h3>
-        <p className="mt-1 text-lg">{t(`₹${box.monthlyTotal} a month for ${box.tenure} months`, `ತಿಂಗಳಿಗೆ ₹${box.monthlyTotal}, ${box.tenure} ತಿಂಗಳು`)}</p>
+    <article className="flex flex-col sm:flex-row sm:items-center gap-x-10 gap-y-5 max-md:flex-row max-md:items-start max-md:gap-x-4">
+      {/* On phones a row: a small plate beside the words */}
+      <ItemsPlate items={box.items} className="shrink-0 w-44 md:w-56 max-md:hidden" />
+      <ItemsPlate items={box.items} still className="md:hidden shrink-0 w-24" />
+      <div className="max-md:min-w-0 max-md:flex-1">
+        <h3 className={`text-2xl max-md:text-xl md:text-3xl leading-tight ${kn ? "font-kannada" : "font-serif-brand"}`}>{planName(box.name)}</h3>
+        <p className="mt-1 text-lg max-md:text-base">{t(`₹${box.monthlyTotal} a month for ${box.tenure} months`, `ತಿಂಗಳಿಗೆ ₹${box.monthlyTotal}, ${box.tenure} ತಿಂಗಳು`)}</p>
         <p className="mt-1 text-base text-[#5A5048]">{BOX_STATUS[box.status] ? t(...BOX_STATUS[box.status]) : box.status}</p>
         <Link href={`/subscription/${box.id}`} className={`${quiet} mt-4`}>{box.status === "created" ? t("Finish setting it up", "ಸಿದ್ಧತೆ ಪೂರ್ಣಗೊಳಿಸಿ") : t("See or change your box", "ಪೆಟ್ಟಿಗೆ ನೋಡಿ, ಬದಲಿಸಿ")}</Link>
       </div>
@@ -147,7 +149,7 @@ export function OrdersView({ orders, boxes, page, older }: { orders: OrderView[]
       {running.length > 0 && (
         <section>
           <h2 className={heading}>{running.length > 1 ? t("Your monthly boxes", "ನಿಮ್ಮ ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗಳು") : t("Your monthly box", "ನಿಮ್ಮ ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ")}</h2>
-          <div className="mt-5 flex flex-col gap-8">{running.map((box) => <MonthlyBox key={box.id} box={box} />)}</div>
+          <div className="mt-5 flex flex-col gap-8 max-md:gap-6">{running.map((box) => <MonthlyBox key={box.id} box={box} />)}</div>
         </section>
       )}
       {(past.length > 0 || page > 0) && (

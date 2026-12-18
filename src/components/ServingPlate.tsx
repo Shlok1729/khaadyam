@@ -36,18 +36,18 @@ export function seat(index: number, count: number, radius: number): React.CSSPro
 export const PLATE_HOLDS = 7;
 
 /** A brass plate with a bowl for each product. Each bowl opens that product. */
-export function ServingPlate({ products, label, onOpen, className = "" }: { products: Product[]; label: (product: Product) => string; onOpen: (product: Product, from: Element) => void; className?: string }) {
+/** With `still`, only a picture: the bowls do not open anything. */
+export function ServingPlate({ products, label, onOpen, className = "", still = false }: { products: Product[]; label: (product: Product) => string; onOpen: (product: Product, from: Element) => void; className?: string; still?: boolean }) {
   const count = products.length;
+  const Seat = still ? "span" : "button";
   const size = count > 4 ? 43 : count === 4 ? 50 : 54;
   return (
-    <div className={`relative aspect-square ${className}`}>
+    <div aria-hidden={still || undefined} className={`relative aspect-square ${className}`}>
       <Image src="/thali/tray.webp" alt="" width={1200} height={1200} sizes="(min-width: 1024px) 560px, 95vw" className="absolute -inset-[7.8%] w-[115.6%] h-[115.6%] max-w-none" />
       {products.map((product, index) => (
-        <button
+        <Seat
           key={product.id}
-          type="button"
-          onClick={(event) => onOpen(product, event.currentTarget)}
-          aria-label={label(product)}
+          {...(still ? {} : { type: "button" as const, onClick: (event: React.MouseEvent<HTMLButtonElement>) => onOpen(product, event.currentTarget), "aria-label": label(product) })}
           className="absolute rounded-full cursor-pointer group transition-[left,top,width,height] duration-500 motion-reduce:transition-none"
           style={{ ...(count === 1 || index === 6 ? { left: "50%", top: "50%" } : seat(index, Math.min(count, 6), count > 4 ? 30 : count === 4 ? 25 : 22.5)), width: `${size * 0.69}%`, height: `${size * 0.69}%`, translate: "-50% -50%" }}
         >
@@ -55,7 +55,7 @@ export function ServingPlate({ products, label, onOpen, className = "" }: { prod
           <span className="serve absolute -inset-[22.5%] pointer-events-none" style={{ animationDelay: `${index * 110}ms` }}>
             <Image src={bowlPicture(product)} alt="" fill sizes="(min-width: 1024px) 270px, 45vw" className="transition-transform duration-500 group-hover:scale-105" />
           </span>
-        </button>
+        </Seat>
       ))}
     </div>
   );

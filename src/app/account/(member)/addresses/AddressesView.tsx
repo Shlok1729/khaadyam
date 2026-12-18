@@ -122,8 +122,8 @@ export function AddressesView({ addresses, name, phone, limit }: { addresses: Ad
         {addresses.map((address) => <SavedAddress key={address.id} address={address} onEdit={() => open(address.id)} onDeleted={() => finish("deleted")} />)}
         {addresses.length < limit && (
           <li>
-            <button type="button" onClick={() => open("new")} className="group w-full h-full min-h-44 rounded-3xl border-2 border-dashed border-[#B9AB97] hover:border-[#5F252D] text-[#5F252D] flex flex-col items-center justify-center gap-2 p-5 text-lg font-semibold transition-smooth cursor-pointer">
-              <svg viewBox="-50 -96 100 100" aria-hidden className="w-20"><House x={0} /></svg>
+            <button type="button" onClick={() => open("new")} className="group w-full h-full min-h-44 max-md:min-h-16 max-md:py-3 rounded-3xl border-2 border-dashed border-[#B9AB97] hover:border-[#5F252D] text-[#5F252D] flex flex-col max-md:flex-row items-center justify-center gap-2 max-md:gap-3 p-5 text-lg font-semibold transition-smooth cursor-pointer">
+              <svg viewBox="-50 -96 100 100" aria-hidden className="w-20 max-md:w-10"><House x={0} /></svg>
               <span className="flex items-center gap-1.5"><Plus aria-hidden className="w-5 h-5" />{t("Add an address", "ಹೊಸ ವಿಳಾಸ ಸೇರಿಸಿ")}</span>
             </button>
           </li>

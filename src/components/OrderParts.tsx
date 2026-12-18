@@ -40,10 +40,10 @@ export function useItemName() {
 }
 
 /** A brass plate with a bowl for each item. */
-export function ItemsPlate({ items, className }: { items: Pick<OrderItem, "productId">[]; className: string }) {
+export function ItemsPlate({ items, className, still }: { items: Pick<OrderItem, "productId">[]; className: string; still?: boolean }) {
   const { catalog, openProduct, lang } = useKhaadyam();
   const products = items.flatMap((item) => catalog.getProduct(item.productId) ?? []).slice(0, PLATE_HOLDS);
-  return <ServingPlate products={products} label={(p) => (lang === "kn" ? p.kannadaTitle : p.title)} onOpen={openProduct} className={className} />;
+  return <ServingPlate products={products} label={(p) => (lang === "kn" ? p.kannadaTitle : p.title)} onOpen={openProduct} className={className} still={still} />;
 }
 
 /** The parcel is carried from the kitchen to the customer's house. Set --wall to the colour behind it. */
