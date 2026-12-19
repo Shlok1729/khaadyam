@@ -70,9 +70,8 @@ export function MemoryWall() {
 
   return (
     <main className="wall overflow-clip flex-1 flex flex-col text-[#1D1A17]" style={{ "--wall": "#E6D6BA", "--grain": 0.1, "--shade": 0.1 } as React.CSSProperties}>
-      <div aria-hidden className="relative z-10 h-24 md:h-36 bg-[url(/thali/garland.webp)] bg-repeat-x bg-top bg-[length:auto_100%] drop-shadow-[0_10px_8px_rgba(30,40,30,0.35)]" />
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 md:px-8 pt-6 md:pt-8">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 md:px-8 pt-10 md:pt-14">
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:grid-rows-[auto_1fr] gap-x-12 xl:gap-x-16 gap-y-8 lg:gap-y-10">
           <div>
             <h1 className={`text-4xl md:text-6xl leading-tight ${serif}`}>{t("The memory wall", "ನೆನಪಿನ ಗೋಡೆ")}</h1>
@@ -116,7 +115,8 @@ export function MemoryWall() {
           </div>
 
           <div>
-            <h2 className="sr-only">{t("Questions to start you off", "ಶುರುಮಾಡಲು ಪ್ರಶ್ನೆಗಳು")}</h2>
+            {/* On phones these come after the form, so they say what they are for */}
+            <h2 className={`sr-only max-md:not-sr-only max-md:block max-md:mb-6 max-md:text-2xl max-md:leading-tight ${serif}`}>{t("Or pick another question", "ಅಥವಾ ಬೇರೆ ಪ್ರಶ್ನೆ ಆರಿಸಿ")}</h2>
             <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 md:gap-x-6 gap-y-7">
               {QUESTIONS.map(({ picture, text }, index) => {
                 const on = index === question && !sent;
@@ -184,7 +184,7 @@ function Frame({ large, small, brass, children }: { large?: boolean; small?: boo
         </span>
       ) : (
         <span
-          className={`relative block border-solid border-transparent bg-[#F7EEDB] bg-clip-padding ${large ? "border-[44px] md:border-[64px] -mx-4 md:-mx-6 -mb-6" : small ? "border-[28px] -mx-2" : "border-[44px]"}`}
+          className={`relative block border-solid border-transparent bg-[#F7EEDB] bg-clip-padding ${large ? "border-[44px] md:border-[64px] -mx-4 md:-mx-6 -mb-6" : small ? "border-[28px] -mx-2" : "border-[44px] max-md:border-[34px]"}`}
           style={{ borderImage: "url(/thali/frame.webp) 13.9% stretch" }}
         >
           <span className={`block ${large ? "p-4 md:p-7" : small ? "overflow-hidden" : "p-4"}`}>{children}</span>
