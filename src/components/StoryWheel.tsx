@@ -164,7 +164,8 @@ export function StoryWheel() {
   return (
     <section ref={section} data-tone="dark" aria-label={kn ? "ಮಣ್ಣಿನಿಂದ ತಟ್ಟೆಯವರೆಗೆ" : "From soil to plate"} className="relative h-[340svh]">
       <div className="wall sticky top-0 h-svh min-h-[34rem] overflow-hidden text-[#FFF6E4]" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.15 } as React.CSSProperties}>
-        <div className="relative z-10 h-full flex flex-col">
+        {/* On phones the wheel stands on the bottom bar, not under it */}
+        <div className="relative z-10 h-full flex flex-col max-md:pb-[calc(4.1rem+env(safe-area-inset-bottom))]">
           <div className="pt-24 md:pt-28 px-4 flex justify-center">
             <div className="flex">
               {STEPS.map((s, i) => (

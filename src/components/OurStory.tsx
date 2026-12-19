@@ -45,7 +45,8 @@ export function OurStory() {
               : "Amma cooks from recipes she inherited. Three generations on, they are still made the way they were made then: by hand, and slowly."}
           </p>
         </div>
-        <div className="relative aspect-[4/5] w-full max-w-[19rem] md:max-w-md mx-auto rounded-t-full overflow-hidden">
+        {/* On phones the words alone open the page, and the wheel follows */}
+        <div className="relative aspect-[4/5] w-full max-w-[19rem] md:max-w-md mx-auto rounded-t-full overflow-hidden max-md:hidden">
           <Image src="/bharani.jpg" alt={kn ? "ಬಟ್ಟೆ ಕಟ್ಟಿದ ಪಿಂಗಾಣಿ ಭರಣಿ" : "A ceramic bharani with a cloth tied under its lid"} fill priority sizes="(min-width: 768px) 450px, 80vw" className="object-cover" />
         </div>
       </section>
@@ -54,11 +55,11 @@ export function OurStory() {
 
       <section className="bg-[#EFE5D6] px-4 md:px-8 py-16 md:py-24">
         <div className="max-w-7xl mx-auto">
-          <h2 className={`text-4xl md:text-6xl max-w-3xl text-balance ${serif}`}>{kn ? "ಅಮ್ಮ ಬಿಟ್ಟುಕೊಡದ ಮೂರು ಪರಿಕರಗಳು" : "Three things Amma will not replace"}</h2>
-          <ul className="mt-6 md:mt-8 grid md:grid-cols-3 gap-10 md:gap-8">
+          <h2 className={`text-4xl md:text-6xl max-w-3xl text-balance max-md:text-center ${serif}`}>{kn ? "ಅಮ್ಮ ಬಿಟ್ಟುಕೊಡದ ಮೂರು ಪರಿಕರಗಳು" : "Three things Amma will not replace"}</h2>
+          <ul className="mt-6 md:mt-8 grid md:grid-cols-3 gap-10 max-md:gap-7 md:gap-8">
             {TOOLS.map((tool) => (
-              <li key={tool.id} data-reveal>
-                <div className="relative aspect-square max-md:max-w-sm mx-auto -mb-2"><Image src={`/story/${tool.id}.webp`} alt="" fill sizes="(min-width: 768px) 400px, 90vw" /></div>
+              <li key={tool.id} data-reveal className="max-md:text-center">
+                <div className="relative aspect-square max-md:max-w-sm max-md:w-[64%] mx-auto -mb-2"><Image src={`/story/${tool.id}.webp`} alt="" fill sizes="(min-width: 768px) 400px, 90vw" /></div>
                 <h3 className={`text-2xl md:text-3xl ${serif}`}>{kn ? tool.nameKn : tool.name}</h3>
                 <p className="mt-2 text-base md:text-lg leading-relaxed text-[#3D352E]">{kn ? tool.textKn : tool.text}</p>
               </li>
