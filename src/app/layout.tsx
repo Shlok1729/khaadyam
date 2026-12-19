@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Tenor_Sans, Noto_Sans_Kannada, Plus_Jakarta_Sans, Caveat } from "next/font/google";
 import "./globals.css";
+import { NavProgress } from "@/components/NavProgress";
 import { Providers } from "@/components/Providers";
 import { loadProducts } from "@/lib/products";
 import { SITE } from "@/lib/site";
@@ -59,6 +60,7 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-[#FAF9F5] text-[#1D1A17]">
         <Providers products={await loadProducts()}>{children}</Providers>
+        <NavProgress />
       </body>
     </html>
   );
