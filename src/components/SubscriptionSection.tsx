@@ -1,677 +1,264 @@
 "use client";
 
-import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight, Minus, Plus, Trash2 } from "lucide-react";
+import React, { useState } from "react";
+import { PictureNote } from "@/components/ProductPhoto";
+import { bowlPicture } from "@/components/ServingPlate";
+import { useToast } from "@/components/Toast";
 import { useKhaadyam } from "@/context/KhaadyamContext";
-import { SUBSCRIPTION_BOXES, FOOD_FAMILIES, PRODUCTS, SubscriptionBox, Product } from "@/data/catalog";
-import { Check, Plus, Minus, Trash2, ArrowRight, ShieldCheck, Gift, Award, Sparkles, SlidersHorizontal, Package, Layers } from "lucide-react";
+import { linesForProducts, Product } from "@/data/catalog";
+import { GIFTS } from "@/data/gifts";
+import { quoteSubscription, ResolvedLine, Tenure, TENURE_DISCOUNT } from "@/lib/pricing";
 
-// Miniature thumbnail for list item rows
-function ItemThumbnail({ product }: { product: Product }) {
-  if (product.familyId === "uppinakayi" || product.familyId === "chutney-gojju") {
-    return (
-      <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#D9CFBF] bg-[#FAF9F5] flex-shrink-0 shadow-xs">
-        <img
-          src="/bharani.jpg"
-          alt={product.title}
-          className="w-full h-full object-cover"
-        />
-      </div>
-    );
-  }
+const QUICK_ADD = ["bengal-gram-chatnipudi", "sambar-powder", "puliogare-mixture", "mango-pickle", "rice-papad", "chakkuli", "badam-powder"];
+
+const WAYS = [
+  ["custom", "Pick your own", "ನಿಮ್ಮದೇ ಪಟ್ಟಿ"],
+  ["box", "Amma's boxes", "ಅಮ್ಮನ ಪೆಟ್ಟಿಗೆ"],
+  ["family", "One family", "ಒಂದು ವಿಭಾಗ"],
+] as const;
+
+const TENURES: [Tenure, string][] = [[6, "೬"], [9, "೯"], [12, "೧೨"]];
+
+/** The box as it will be packed: choose what goes in, for how long, and see one monthly price. */
+export function SubscriptionSection() {
+  const { customList, updateCustomListQuantity, addToCustomList, subscriptionTenure: tenure, setSubscriptionTenure, isSoldOut, catalog, lang } = useKhaadyam();
+  const [way, setWay] = useState<(typeof WAYS)[number][0]>("custom");
+  const [boxId, setBoxId] = useState(catalog.boxes[0]?.id);
+  const [familyId, setFamilyId] = useState(catalog.families[0]?.family.id);
+  const [toast, showToast] = useToast();
+  const kn = lang === "kn";
+  const serif = kn ? "font-kannada" : "font-serif-brand";
+  const name = (p: Product) => (kn ? p.kannadaTitle : p.title);
+
+  const packed = (productIds: string[]) => catalog.resolve(linesForProducts(productIds));
+  const ready =
+    way === "box"
+      ? catalog.boxes.map((b) => ({ id: b.id, title: kn ? b.kannadaTitle : b.title, text: kn ? b.kannadaDescription : b.description, lines: packed(b.includedProductIds) }))
+      : catalog.families.map(({ family: f, productIds }) => ({ id: f.id, title: kn ? f.kannadaName : f.name, text: "", lines: packed(productIds) }));
+  const chosenId = way === "box" ? boxId : familyId;
+  const lines: ResolvedLine[] = way === "custom" ? customList : (ready.find((r) => r.id === chosenId)?.lines ?? []);
+  const quote = quoteSubscription(lines, tenure);
+  const soldOut = lines.some((l) => isSoldOut(l.product.id));
+  const extras = QUICK_ADD.map((id) => catalog.getProduct(id)).filter((p): p is Product => !!p && !p.soldOut && !customList.some((l) => l.product.id === p.id));
 
   return (
-    <div className="w-11 h-11 rounded-xl border border-[#C8A265]/70 bg-gradient-to-br from-[#E3C588] to-[#9A7432] p-1 flex items-center justify-center flex-shrink-0 shadow-xs">
-      <div
-        className="w-full h-full rounded-lg flex items-center justify-center shadow-inner relative overflow-hidden"
-        style={{ backgroundColor: product.accentColor }}
-      >
-        <span className="text-[10px] text-white font-serif-brand font-medium">
-          {product.title.split(" ")[0]}
-        </span>
+    <section id="subscribe" className="w-full py-16 md:py-24 px-4 md:px-8 bg-[#EFE5D6] text-[#1D1A17]">
+      {toast}
+      <div className="max-w-7xl mx-auto flex flex-col gap-10 md:gap-14">
+        <div className="flex flex-col gap-3 max-w-4xl">
+          <h2 className={`text-4xl md:text-6xl ${serif} ${kn ? "leading-tight" : ""}`}>{kn ? "ಪ್ರತಿ ತಿಂಗಳೂ ಬಡಿಸ್ತೀನಿ" : "Every month, we serve you."}</h2>
+          <p className="text-base md:text-lg leading-relaxed max-w-2xl">
+            {kn
+              ? "ಏನು ಬರಬೇಕು ಮತ್ತು ಎಷ್ಟು ಕಾಲ ಎಂದು ಆರಿಸಿ. ಮರುಆರ್ಡರ್ ಮಾಡುವ ಚಿಂತೆಯೇ ಇಲ್ಲದೆ ತಾಜಾ ಪೆಟ್ಟಿಗೆ ನಿಮ್ಮ ಮನೆಗೆ ತಲುಪುತ್ತದೆ."
+              : "Choose what comes and for how long. A freshly packed box arrives each month, and you never have to re-order."}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-6 lg:gap-12 items-start">
+          <div data-reveal className="-mx-3 md:mx-0 flex flex-col gap-2 lg:sticky lg:top-28">
+            <Crate lines={lines} empty={kn ? "ಪೆಟ್ಟಿಗೆ ಖಾಲಿಯಿದೆ. ಏನು ಹಾಕಲಿ?" : "The box is empty. What shall we pack?"} />
+            <PictureNote products={lines.map((l) => l.product)} className="text-center" />
+          </div>
+
+          <div className="rounded-3xl bg-[#FBF8F2] p-5 md:p-7 flex flex-col gap-6">
+            <div className="grid grid-cols-3 p-1 rounded-full bg-[#EBE0CC]">
+              {WAYS.map(([id, label, labelKn]) => (
+                <button key={id} type="button" aria-pressed={way === id} onClick={() => setWay(id)}
+                  className={`h-11 rounded-full text-[13px] max-md:text-sm max-md:leading-tight max-md:px-1 sm:text-sm font-semibold transition-smooth cursor-pointer ${way === id ? "bg-[#5F252D] text-[#FFF6E4]" : "text-[#4A4038] hover:text-[#1D1A17]"}`}>
+                  {kn ? labelKn : label}
+                </button>
+              ))}
+            </div>
+
+            {way === "custom" ? (
+              <div className="flex flex-col gap-4">
+                {customList.length > 0 && (
+                  <ul className="divide-y divide-[#E2D6C0]">
+                    {customList.map(({ product, variant, quantity }) => (
+                      <li key={variant.id} className="py-2.5 first:pt-0 flex items-center gap-3">
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-base md:text-lg leading-snug ${serif}`}>{name(product)}</p>
+                          <p className="text-sm text-[#5A5048]">
+                            {variant.weight} · ₹{variant.price}
+                            {isSoldOut(product.id) && <strong className="text-[#A23B1C]"> · {kn ? "ಖಾಲಿಯಾಗಿದೆ" : "Sold out"}</strong>}
+                          </p>
+                        </div>
+                        <div className="flex items-center rounded-full bg-[#EBE0CC]">
+                          <button type="button" aria-label={quantity === 1 ? `Remove ${product.title}` : `One less ${product.title}`} onClick={() => updateCustomListQuantity(variant.id, quantity - 1)} className="w-11 h-11 flex items-center justify-center cursor-pointer hover:text-[#8E2A1C]">
+                            {quantity === 1 ? <Trash2 className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+                          </button>
+                          <span className="w-5 text-center font-semibold">{quantity}</span>
+                          <button type="button" aria-label={`One more ${product.title}`} onClick={() => updateCustomListQuantity(variant.id, quantity + 1)} className="w-11 h-11 flex items-center justify-center cursor-pointer hover:text-[#8E2A1C]">
+                            <Plus className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="font-semibold max-md:text-base">{kn ? "ಇನ್ನಷ್ಟು ಸೇರಿಸಿ" : "Add more"}</span>
+                    <Link href="/pantry" className="max-md:min-h-11 max-md:flex max-md:items-center max-md:text-base text-[#5F252D] font-medium underline underline-offset-4">{kn ? "ಎಲ್ಲಾ ಪದಾರ್ಥಗಳು" : "See everything"}</Link>
+                  </div>
+                  {/* A sideways row on wide screens; on phones the first four in two columns */}
+                  <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-5 px-5 md:-mx-7 md:px-7 max-md:grid max-md:grid-cols-2 max-md:overflow-visible max-md:mx-0 max-md:px-0">
+                    {extras.map((p, i) => (
+                      <button key={p.id} type="button"
+                        onClick={() => {
+                          addToCustomList(p, p.variants[0]);
+                          showToast(kn ? `${p.kannadaTitle} ಪಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ!` : `Added ${p.title} to your monthly list`);
+                        }}
+                        className={`shrink-0 h-12 pl-1.5 pr-4 rounded-full border border-[#D5C6A8] hover:bg-[#EBE0CC] text-sm font-medium whitespace-nowrap flex items-center gap-2 cursor-pointer transition-smooth max-md:relative max-md:min-w-0 max-md:h-auto max-md:min-h-14 max-md:py-1.5 max-md:pr-3 max-md:gap-1.5 max-md:rounded-2xl max-md:whitespace-normal max-md:text-left max-md:leading-tight ${i >= 4 ? "max-md:hidden" : ""}`}>
+                        <span className="relative w-9 h-9 max-md:w-8 max-md:h-8 shrink-0 rounded-full overflow-hidden"><Image src={bowlPicture(p)} alt="" fill sizes="54px" className="scale-[1.45]" /></span>
+                        {name(p)} <Plus className="w-3.5 h-3.5 shrink-0 max-md:absolute max-md:left-5 max-md:bottom-1.5 max-md:size-4.5 max-md:p-0.5 max-md:rounded-full max-md:bg-[#5F252D] max-md:text-[#FFF6E4]" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className={`grid gap-2 ${way === "family" ? "grid-cols-2" : ""}`}>
+                {ready.map((r) => {
+                  const on = r.id === chosenId;
+                  return (
+                    <button key={r.id} type="button" aria-pressed={on} onClick={() => (way === "box" ? setBoxId(r.id) : setFamilyId(r.id))}
+                      className={`text-left rounded-2xl border-2 px-4 py-3 cursor-pointer transition-smooth ${on ? "border-[#5F252D] bg-white" : "border-[#E2D6C0] hover:border-[#B9A67F]"}`}>
+                      <span className={`flex justify-between gap-x-3 ${way === "family" ? "flex-col" : "items-baseline"}`}>
+                        <span className={`leading-snug ${way === "family" ? "text-base md:text-lg" : "text-xl"} ${serif}`}>{r.title}</span>
+                        <span className="text-sm whitespace-nowrap"><strong>₹{quoteSubscription(r.lines, tenure).total}</strong> {kn ? "/ ತಿಂಗಳು" : "a month"}</span>
+                      </span>
+                      {r.text && <span className="block mt-1 text-sm text-[#5A5048]">{r.text}</span>}
+                      {on && way === "box" && <span className="block mt-2 text-sm">{r.lines.map((l) => `${name(l.product)} ${l.variant.weight}`).join(", ")}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 pt-5 border-t border-[#E2D6C0]">
+              <p className="text-sm font-semibold">{kn ? "ಎಷ್ಟು ಕಾಲ?" : "For how long?"}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {TENURES.map(([months, monthsKn]) => {
+                  const on = months === tenure;
+                  const saving = TENURE_DISCOUNT[months] * 100;
+                  return (
+                    <button key={months} type="button" aria-pressed={on} onClick={() => setSubscriptionTenure(months)}
+                      className={`rounded-2xl border-2 py-2.5 max-md:px-1 max-md:leading-tight cursor-pointer transition-smooth ${on ? "border-[#5F252D] bg-white" : "border-[#E2D6C0] hover:border-[#B9A67F]"}`}>
+                      <span className="block text-base font-semibold">{kn ? `${monthsKn} ತಿಂಗಳು` : `${months} months`}</span>
+                      <span className="block text-sm text-[#4B5E2E] max-md:mt-0.5">{saving ? (kn ? `${saving}% ಉಳಿತಾಯ` : `Save ${saving}%`) : <span className="text-[#5A5048]">{kn ? "ಪೂರ್ಣ ಬೆಲೆ" : "Full price"}</span>}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3" aria-live="polite">
+              <p className={`text-5xl text-[#5F252D] ${serif}`}>
+                ₹{quote.total} <span className="font-sans text-base text-[#5A5048]">{kn ? "/ ತಿಂಗಳು" : "a month"}</span>
+              </p>
+              {lines.length > 0 && (
+                <p className="text-sm text-[#5A5048]">
+                  {kn ? "ಪ್ಯಾಕ್‌ಗಳು" : "Packs"} ₹{quote.subtotal}
+                  {quote.discount > 0 && <> · {kn ? "ಉಳಿತಾಯ" : "you save"} ₹{quote.discount}</>}
+                  {" · "}{quote.delivery ? `${kn ? "ವಿತರಣೆ" : "delivery"} ₹${quote.delivery} (${kn ? "₹500 ರಿಂದ ಉಚಿತ" : "free from ₹500"})` : kn ? "ಉಚಿತ ವಿತರಣೆ" : "free delivery"}
+                </p>
+              )}
+              {lines.length > 0 && !soldOut ? (
+                <Link href={`/checkout?plan=${way === "custom" ? "custom" : `${way}:${chosenId}`}`} className="group h-14 rounded-full bg-[#5F252D] hover:bg-[#461920] text-[#FFF6E4] text-base font-semibold transition-smooth flex items-center justify-center gap-2">
+                  {kn ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ ಪ್ರಾರಂಭಿಸಿ" : "Start my monthly box"}
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+              ) : (
+                <p className="h-14 rounded-full bg-[#EBE0CC] text-sm font-medium flex items-center justify-center text-center px-4">
+                  {!lines.length
+                    ? kn ? "ಮೊದಲು ಪದಾರ್ಥ ಸೇರಿಸಿ." : "Add something to begin."
+                    : way === "custom"
+                    ? kn ? "ಖಾಲಿಯಾದ ಪದಾರ್ಥಗಳನ್ನು ತೆಗೆಯಿರಿ." : "Remove the sold-out items to continue."
+                    : kn ? "ಕೆಲವು ಪದಾರ್ಥ ಖಾಲಿಯಾಗಿದೆ" : "Some items are sold out"}
+                </p>
+              )}
+              <p className="text-sm text-center text-[#5A5048]">
+                {kn ? "ಯಾವಾಗ ಬೇಕಾದರೂ ವಿರಾಮಗೊಳಿಸಿ ಅಥವಾ ರದ್ದುಮಾಡಿ. ನಮಗೆ ಸಂದೇಶ ಕಳಿಸಿದರೆ ಸಾಕು." : "Pause or cancel any time. Just message us."}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <Gifts />
+      </div>
+    </section>
+  );
+}
+
+/** The gifts that come with the boxes, each in an arched niche like those in the walls of old homes. */
+function Gifts() {
+  const { subscriptionTenure: tenure, setSubscriptionTenure, lang } = useKhaadyam();
+  const kn = lang === "kn";
+  const serif = kn ? "font-kannada" : "font-serif-brand";
+  const count = GIFTS.filter((gift) => tenure >= gift.month).length;
+  return (
+    <div data-reveal className="wall rounded-3xl overflow-hidden text-[#FFF6E4]" style={{ "--wall": "#742C35", "--grain": 0.26, "--shade": 0.18 } as React.CSSProperties}>
+      <div aria-hidden className="relative z-10 h-14 lg:h-16 bg-[url(/thali/garland.webp)] bg-repeat-x bg-top bg-[length:auto_100%] drop-shadow-[0_8px_7px_rgba(30,5,8,0.45)]" />
+      <div className="relative z-10 px-4 md:px-8 pt-3 lg:pt-2 pb-5 lg:pb-7 grid xl:grid-cols-[minmax(0,3fr)_minmax(0,10fr)] gap-5 xl:gap-10 items-center">
+        <div className="flex flex-col gap-1">
+          <h3 className={`text-2xl md:text-3xl leading-tight ${serif}`}>{kn ? "ಜೊತೆಗೆ ಉಡುಗೊರೆಗಳು" : "And a gift along the way"}</h3>
+          <p className="text-base" aria-live="polite">
+            {kn ? `${TENURES.find(([months]) => months === tenure)?.[1]} ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಯ ಜೊತೆ ${["", "೧ ಉಡುಗೊರೆ", "೨ ಉಡುಗೊರೆಗಳು", "೩ ಉಡುಗೊರೆಗಳು"][count]}.` : `Your ${tenure}-month box comes with ${count === 1 ? "a gift" : `${count} gifts`}.`}
+          </p>
+        </div>
+        <ul className="grid grid-cols-3 gap-4 lg:gap-6">
+          {GIFTS.map((gift) => {
+            const included = tenure >= gift.month;
+            return (
+              <li key={gift.month} className="flex flex-col lg:flex-row items-center gap-3 lg:gap-4">
+                <div className="relative shrink-0 w-full max-w-32 lg:w-30 aspect-[5/6] rounded-t-full rounded-b-lg overflow-hidden border-2 border-[#FFF6E4]/85 outline-2 outline-dotted outline-offset-3 outline-[#FFF6E4]/60 bg-[radial-gradient(90%_70%_at_50%_75%,#FBF1DC,#E3CFA8)] shadow-[inset_0_16px_26px_-6px_rgba(70,25,10,0.6)]">
+                  <Image src={`/thali/gift-${gift.picture}.webp`} alt="" width={640} height={640} sizes="150px" className={`absolute inset-x-0 bottom-[2%] w-full h-auto scale-110 transition-[opacity,filter] duration-500 ${included ? "" : "opacity-50 grayscale"}`} />
+                </div>
+                <div className="text-center lg:text-left">
+                  <p className="text-sm md:text-base text-[#FFCF70] font-semibold">{kn ? `${gift.kn}ನೇ ಪೆಟ್ಟಿಗೆ` : `Box ${gift.month}`}</p>
+                  <p className={`text-base md:text-xl leading-tight ${serif}`}>{kn ? gift.titleKn : gift.title}</p>
+                  {!included && (
+                    <button type="button" onClick={() => setSubscriptionTenure(gift.month)} className="min-h-11 lg:min-h-8 lg:text-left text-sm md:text-base leading-tight font-medium text-[#FFCF70] underline underline-offset-4 cursor-pointer">
+                      {kn ? `${gift.kn} ತಿಂಗಳು ಆರಿಸಿ` : `Choose ${gift.month} months`}
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );
 }
 
-export function SubscriptionSection() {
-  const {
-    customList,
-    removeFromCustomList,
-    updateCustomListQuantity,
-    updateCustomListItemVariant,
-    subscriptionTenure,
-    setSubscriptionTenure,
-    monthlyAmount,
-    addToCustomList,
-    lang,
-  } = useKhaadyam();
-
-  // Active Tab: "builder" | "ready-made" | "category"
-  const [activeTab, setActiveTab] = useState<"builder" | "ready-made" | "category">("builder");
-  const [showAutoPaySuccess, setShowAutoPaySuccess] = useState(false);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 2500);
-  };
-
-  const handleStartSubscription = (planTitle: string, amount: number) => {
-    setShowAutoPaySuccess(true);
-    setTimeout(() => setShowAutoPaySuccess(false), 4500);
-  };
-
+/** An open wooden box, seen from above, with a bowl for each item. */
+export function Crate({ lines, empty }: { lines: ResolvedLine[]; empty: string }) {
+  // As many columns as make the bowls largest in a box about 4 wide by 3 tall.
+  const count = Math.max(lines.length, 1);
+  const fit = (cols: number) => Math.min(4 / cols, 3 / Math.ceil(count / cols));
+  const columns = Array.from({ length: count }, (_, i) => i + 1).reduce((best, cols) => (fit(cols) > fit(best) ? cols : best), 1);
+  const size = Math.min(fit(columns), 1.75); // in quarters of the box width
   return (
-    <section id="subscribe" className="w-full py-20 md:py-28 px-4 md:px-8 text-[#1D1A17] border-t border-b border-[#D9CFBF]/70">
-      {/* Toast feedback */}
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#5F252D] text-[#FAF9F5] px-5 py-3 rounded-full shadow-2xl flex items-center gap-2 text-sm font-semibold animate-in fade-in slide-in-from-bottom duration-200 border border-[#76303B]">
-          <Check className="w-4 h-4 text-[#F4EFE6]" />
-          <span>{toastMsg}</span>
-        </div>
-      )}
-
-      <div className="max-w-7xl mx-auto flex flex-col gap-10">
-        {/* Section Header */}
-        <div className="flex flex-col gap-4 max-w-3xl">
-          <h2 className="font-serif-brand text-3xl md:text-5xl text-[#1D1A17] font-normal">
-            {lang === "kn" ? "ಪ್ರತಿ ತಿಂಗಳೂ ಬಡಿಸ್ತೀನಿ" : "Every month, we serve you."}
-          </h2>
-          <p className="text-base md:text-xl text-[#5A5048] font-light leading-relaxed">
-            {lang === "kn"
-              ? "ಏನು ಬರಬೇಕು ಮತ್ತು ಎಷ್ಟು ಕಾಲ ಎಂದು ಆರಿಸಿ. ಮರುಆರ್ಡರ್ ಮಾಡುವ ಚಿಂತೆಯೇ ಇಲ್ಲದೆ ತಾಜಾ ಪೆಟ್ಟಿಗೆ ನಿಮ್ಮ ಮನೆಗೆ ತಲುಪುತ್ತದೆ."
-              : "Choose what comes, choose how long, and never think about re-ordering. A freshly packed box arrives along The Step."}
-          </p>
-        </div>
-
-        {/* 1. Method Tabs (Prominently placed at the top, cleanly labeled by method) */}
-        <div className="flex items-center gap-3 border-b border-[#D9CFBF] pb-4 overflow-x-auto scrollbar-none">
-          {/* Tab 1: Custom Builder */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("builder")}
-            className={`px-5 py-3 rounded-2xl text-sm font-semibold transition-all cursor-pointer flex items-center gap-2.5 whitespace-nowrap ${
-              activeTab === "builder"
-                ? "bg-[#5F252D] text-[#F4EFE6] shadow-md scale-[1.02]"
-                : "bg-[#F4EFE6] text-[#1D1A17] hover:bg-white border border-[#D9CFBF]"
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4 flex-shrink-0" />
-            <span>{lang === "kn" ? "ನಿಮ್ಮದೇ ಪಟ್ಟಿ (ಕಸ್ಟಮ್)" : "Build Your Own (Custom)"}</span>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-              activeTab === "builder"
-                ? "bg-[#F4EFE6] text-[#5F252D]"
-                : "bg-[#5F252D]/10 text-[#5F252D]"
-            }`}>
-              {lang === "kn" ? "ಹೆಚ್ಚು ಜನಪ್ರಿಯ" : "Most Popular"}
+    <div className="relative aspect-[89/69]">
+      <Image src="/thali/crate.webp" alt="" fill sizes="(min-width: 1024px) 720px, 100vw" />
+      <ul className="absolute inset-x-[9%] inset-y-[11.5%] flex flex-wrap justify-center content-center">
+        {lines.map(({ product, variant, quantity }) => (
+          <li key={variant.id} className="serve relative aspect-square" style={{ width: `${(size * 25).toFixed(2)}%` }}>
+            <span className="absolute -inset-[17%]">
+              <Image src={bowlPicture(product)} alt={product.title} fill sizes="(min-width: 1024px) 300px, 50vw" />
             </span>
-          </button>
-
-          {/* Tab 2: Amma's Curated Boxes */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("ready-made")}
-            className={`px-5 py-3 rounded-2xl text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "ready-made"
-                ? "bg-[#5F252D] text-[#F4EFE6] shadow-md scale-[1.02]"
-                : "bg-[#F4EFE6] text-[#1D1A17] hover:bg-white border border-[#D9CFBF]"
-            }`}
-          >
-            <Package className="w-4 h-4 flex-shrink-0" />
-            <span>{lang === "kn" ? "ಅಮ್ಮನ ಕ್ಯುರೇಟೆಡ್ ಪೆಟ್ಟಿಗೆ" : "Amma's Curated Boxes"}</span>
-          </button>
-
-          {/* Tab 3: Single Family Focus */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("category")}
-            className={`px-5 py-3 rounded-2xl text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "category"
-                ? "bg-[#5F252D] text-[#F4EFE6] shadow-md scale-[1.02]"
-                : "bg-[#F4EFE6] text-[#1D1A17] hover:bg-white border border-[#D9CFBF]"
-            }`}
-          >
-            <Layers className="w-4 h-4 flex-shrink-0" />
-            <span>{lang === "kn" ? "ಒಂದು ಕುಟುಂಬದ ಚಂದಾದಾರಿಕೆ" : "Single Family Focus"}</span>
-          </button>
-        </div>
-
-        {/* 2. Global Tenure Card & "The Step" Milestone Perks */}
-        <div className="bg-[#F4EFE6] border border-[#D9CFBF] rounded-3xl p-6 md:p-8 flex flex-col gap-8 shadow-sm">
-          {/* Top Row: Tenure Selector */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[#D9CFBF]">
-            <div>
-              <span className="text-xs uppercase tracking-widest text-[#5F252D] font-semibold block">
-                {lang === "kn"
-                  ? "ಅವಧಿ ಆರಿಸಿ · ಇಡೀ ಅವಧಿಗೆ ಒಂದೇ ನಿಗದಿತ ಮೊತ್ತ"
-                  : "Choose tenure · One fixed amount for the whole stretch"}
-              </span>
-              <p className="text-sm text-[#5A5048] mt-1">
-                {lang === "kn"
-                  ? "ನಿಮ್ಮ ಮಾಸಿಕ ಬೆಲೆ ಸಂಪೂರ್ಣ ಅವಧಿಗೆ ಬದಲಾಗದೆ ಸ್ಥಿರವಾಗಿರುತ್ತದೆ."
-                  : "Your monthly price is locked and held for the full duration."}
-              </p>
-            </div>
-
-            {/* Tenure Buttons */}
-            <div className="inline-flex p-1.5 bg-[#E9DFCE] rounded-2xl border border-[#D9CFBF] self-start md:self-auto gap-1">
-              <button
-                type="button"
-                onClick={() => setSubscriptionTenure(6)}
-                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer ${
-                  subscriptionTenure === 6
-                    ? "bg-[#5F252D] text-[#F4EFE6] shadow-md font-bold"
-                    : "text-[#5A5048] hover:text-[#1D1A17]"
-                }`}
-              >
-                {lang === "kn" ? "೬ ತಿಂಗಳು" : "6 months"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSubscriptionTenure(9)}
-                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer flex items-center gap-1.5 ${
-                  subscriptionTenure === 9
-                    ? "bg-[#5F252D] text-[#F4EFE6] shadow-md font-bold"
-                    : "text-[#5A5048] hover:text-[#1D1A17]"
-                }`}
-              >
-                <span>{lang === "kn" ? "೯ ತಿಂಗಳು" : "9 months"}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                    subscriptionTenure === 9
-                      ? "bg-[#F4EFE6] text-[#5F252D]"
-                      : "bg-[#5F252D]/10 text-[#5F252D]"
-                  }`}
-                >
-                  {lang === "kn" ? "೫% ರಿಯಾಯಿತಿ" : "Save 5%"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSubscriptionTenure(12)}
-                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-smooth cursor-pointer flex items-center gap-1.5 ${
-                  subscriptionTenure === 12
-                    ? "bg-[#5F252D] text-[#F4EFE6] shadow-md font-bold"
-                    : "text-[#5A5048] hover:text-[#1D1A17]"
-                }`}
-              >
-                <span>{lang === "kn" ? "೧೨ ತಿಂಗಳು" : "12 months"}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                    subscriptionTenure === 12
-                      ? "bg-[#F4EFE6] text-[#5F252D]"
-                      : "bg-[#5F252D]/10 text-[#5F252D]"
-                  }`}
-                >
-                  {lang === "kn" ? "೧೦% ರಿಯಾಯಿತಿ" : "Save 10%"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Explicit Milestone Perks Graphic (Replaces the confusing progress line) */}
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between text-xs text-[#5A5048] font-medium">
-              <span className="uppercase tracking-wider text-[11px] text-[#5F252D] font-semibold">
-                {lang === "kn" ? "ಹೆಜ್ಜೆ ಗುರುತಿನ ವಿಶೇಷ ಉಡುಗೊರೆಗಳು (The Step Perks)" : "The Step · Milestone Journey Perks"}
-              </span>
-              <span className="text-[11px] text-[#6B6157]">
-                {subscriptionTenure === 12
-                  ? (lang === "kn" ? "ಎಲ್ಲಾ ೩ ಉಡುಗೊರೆಗಳು ಅನ್‌ಲಾಕ್ ಆಗಿವೆ" : "All 3 milestone gifts unlocked")
-                  : subscriptionTenure === 9
-                  ? (lang === "kn" ? "೨ ಉಡುಗೊರೆಗಳು ಅನ್‌ಲಾಕ್ ಆಗಿವೆ" : "2 milestone gifts unlocked")
-                  : (lang === "kn" ? "೧ ಉಡುಗೊರೆ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ" : "1 milestone gift unlocked")}
-              </span>
-            </div>
-
-            {/* 3 Milestone Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {/* Milestone 1: Box 1 */}
-              <div
-                className={`p-3.5 rounded-2xl border transition-all ${
-                  subscriptionTenure >= 6
-                    ? "bg-[#FAF9F5] border-[#5F252D]/30 text-[#1D1A17] shadow-2xs"
-                    : "bg-[#FAF9F5]/60 border-[#D9CFBF] text-[#6B6157] opacity-70"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="w-5 h-5 rounded-full bg-[#5F252D] text-[#F4EFE6] text-xs font-bold flex items-center justify-center">
-                    1
-                  </span>
-                  <span className="text-xs font-bold text-[#1D1A17]">
-                    {lang === "kn" ? "ಪೆಟ್ಟಿಗೆ ೧ · ಆರಂಭಿಕ ಕಿಟ್" : "Box 1 · Welcome Kit"}
-                  </span>
-                </div>
-                <p className="text-xs text-[#5F252D] font-medium">
-                  {lang === "kn" ? "ಹಿತ್ತಾಳೆಯ ಸಾಂಪ್ರದಾಯಿಕ ಭರಣಿ ಚಮಚ" : "Authentic Brass Bharani Spoon"}
-                </p>
-                <span className="text-[10px] text-[#6B6157] block mt-0.5">
-                  {lang === "kn" ? "ಮೊದಲ ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಯ ಜೊತೆ" : "Included in your inaugural box"}
-                </span>
-              </div>
-
-              {/* Milestone 2: Box 6 */}
-              <div
-                className={`p-3.5 rounded-2xl border transition-all ${
-                  subscriptionTenure >= 9
-                    ? "bg-[#FAF9F5] border-[#5F252D]/30 text-[#1D1A17] shadow-2xs"
-                    : "bg-[#FAF9F5]/60 border-[#D9CFBF] text-[#6B6157] opacity-70"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className={`w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center ${
-                    subscriptionTenure >= 9 ? "bg-[#5F252D] text-[#F4EFE6]" : "bg-[#D9CFBF] text-[#5A5048]"
-                  }`}>
-                    6
-                  </span>
-                  <span className="text-xs font-bold text-[#1D1A17]">
-                    {lang === "kn" ? "ಪೆಟ್ಟಿಗೆ ೬ · ವಿಶೇಷ ಉಡುಗೊರೆ" : "Box 6 · Season's Gift"}
-                  </span>
-                </div>
-                <p className="text-xs text-[#5F252D] font-medium">
-                  {lang === "kn" ? "ಉಚಿತ ಮಲೆನಾಡು ಮಾವಿನ ತೊಕ್ಕು" : "Free Seasonal Malnad Tokku"}
-                </p>
-                <span className="text-[10px] text-[#6B6157] block mt-0.5">
-                  {lang === "kn" ? "ಅಜ್ಜಿಯ ಕೈರುಚಿಯ ವಿಶೇಷ ಸಂಭ್ರಮ" : "Handcrafted seasonal harvest batch"}
-                </span>
-              </div>
-
-              {/* Milestone 3: Box 12 */}
-              <div
-                className={`p-3.5 rounded-2xl border transition-all ${
-                  subscriptionTenure === 12
-                    ? "bg-[#FAF9F5] border-[#5F252D]/45 text-[#1D1A17] ring-1 ring-[#5F252D]/25 shadow-2xs"
-                    : "bg-[#FAF9F5]/60 border-[#D9CFBF] text-[#6B6157] opacity-70"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className={`w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center ${
-                    subscriptionTenure === 12 ? "bg-[#5F252D] text-[#F4EFE6]" : "bg-[#D9CFBF] text-[#5A5048]"
-                  }`}>
-                    12
-                  </span>
-                  <span className="text-xs font-bold text-[#1D1A17]">
-                    {lang === "kn" ? "ಪೆಟ್ಟಿಗೆ ೧೨ · ಮಹಾ ಮೈಲಿಗಲ್ಲು" : "Box 12 · Heritage Keepsake"}
-                  </span>
-                </div>
-                <p className="text-xs text-[#5F252D] font-medium">
-                  {lang === "kn" ? "ದಾವಣಗೆರೆ ಅಡುಗೆ ದಿನಚರಿ & ಮಸಾಲೆ ಡಬ್ಬಿ" : "Heirloom Recipe Diary & Spice Tin"}
-                </p>
-                <span className="text-[10px] text-[#6B6157] block mt-0.5">
-                  {lang === "kn" ? "೧೨ ತಿಂಗಳ ಕುಟುಂಬ ಸದಸ್ಯರಿಗೆ" : "For completing 1 full year"}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* TAB 1: BUILD YOUR OWN LIST (Custom Pantry) */}
-        {activeTab === "builder" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-in fade-in duration-300">
-            {/* Left: Custom Item List */}
-            <div className="lg:col-span-8 flex flex-col gap-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-2xl text-[#1D1A17] font-serif-brand">
-                    {lang === "kn" ? "ನಿಮ್ಮ ಮನೆಗೆ ನಿಮ್ಮದೇ ಪಟ್ಟಿ" : "Your home, your list."}
-                  </h3>
-                  <p className="text-sm text-[#5A5048]">
-                    {lang === "kn"
-                      ? "ನಿಮಗೆ ಬೇಕಾದ ಪದಾರ್ಥಗಳನ್ನು ನಿಮ್ಮಿಷ್ಟದ ತೂಕದಲ್ಲಿ ಸೇರಿಸಿ."
-                      : "Add what you use, in the sizes you use."}
-                  </p>
-                </div>
-
-                <span className="text-xs text-[#5F252D] bg-[#F4EFE6] px-3.5 py-1.5 rounded-full border border-[#D9CFBF] font-medium">
-                  {customList.length} {lang === "kn" ? "ಪದಾರ್ಥಗಳು" : "items configured"}
-                </span>
-              </div>
-
-              {/* Items List Rows */}
-              <div className="flex flex-col gap-3">
-                {customList.length === 0 ? (
-                  <div className="bg-[#F4EFE6] border border-[#D9CFBF] rounded-2xl p-8 text-center text-[#1D1A17]">
-                    <p>{lang === "kn" ? "ನಿಮ್ಮ ತಿಂಗಳ ಪಟ್ಟಿ ಖಾಲಿಯಾಗಿದೆ." : "Your custom monthly list is empty."}</p>
-                    <p className="text-xs mt-1 text-[#5A5048]">
-                      {lang === "kn" ? "ಕೆಳಗೆ ಕಾಣುವ ಪದಾರ್ಥಗಳನ್ನು ಸೇರಿಸಿ." : "Add items below or browse the pantry above."}
-                    </p>
-                  </div>
-                ) : (
-                  customList.map((item) => {
-                    const family = FOOD_FAMILIES.find((f) => f.id === item.product.familyId);
-
-                    return (
-                      <div
-                        key={`${item.product.id}-${item.variant.id}`}
-                        className="bg-[#F4EFE6] text-[#1D1A17] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm border border-[#D9CFBF]"
-                      >
-                        {/* Item Thumbnail & Details */}
-                        <div className="flex items-center gap-3.5">
-                          <ItemThumbnail product={item.product} />
-
-                          <div className="flex flex-col">
-                            {/* Taxonomy Category Tag */}
-                            <span
-                              className="text-[10px] font-bold uppercase tracking-wider mb-0.5"
-                              style={{ color: item.product.accentColor }}
-                            >
-                              {lang === "kn" ? family?.kannadaName : family?.name}
-                            </span>
-
-                            <span className="font-serif-brand text-lg font-medium leading-tight">
-                              {lang === "kn" ? item.product.kannadaTitle : item.product.title}
-                            </span>
-
-                            {/* Weight / Size Inline Dropdown */}
-                            <div className="flex items-center gap-1.5 text-xs text-[#6B6157] mt-1">
-                              <span className="text-[11px] font-medium text-[#7C6F64]">
-                                {lang === "kn" ? "ತೂಕ:" : "Pack:"}
-                              </span>
-                              <select
-                                value={item.variant.id}
-                                onChange={(e) => {
-                                  const newVar = item.product.variants.find((v) => v.id === e.target.value);
-                                  if (newVar) {
-                                    updateCustomListItemVariant(item.product.id, item.variant.id, newVar);
-                                  }
-                                }}
-                                className="bg-[#EAE2D5] hover:bg-[#E2D7C7] text-[#1D1A17] font-semibold text-xs rounded-md px-2 py-0.5 border border-[#D9CFBF] cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#5F252D]"
-                              >
-                                {item.product.variants.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.weight} (₹{v.price})
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Quantity Controls & Price */}
-                        <div className="flex items-center justify-between sm:justify-end gap-5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E2D9CA]">
-                          {/* Quantity Controls */}
-                          <div className="flex items-center gap-2 bg-[#E9DFCE] rounded-full px-2.5 py-1 border border-[#D9CFBF]">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateCustomListQuantity(
-                                  item.product.id,
-                                  item.variant.id,
-                                  -1
-                                )
-                              }
-                              className="p-1 hover:text-[#5F252D] cursor-pointer"
-                              aria-label="Decrease quantity"
-                            >
-                              <Minus className="w-3.5 h-3.5" />
-                            </button>
-                            <span className="font-bold text-xs w-4 text-center">
-                              {item.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateCustomListQuantity(
-                                  item.product.id,
-                                  item.variant.id,
-                                  1
-                                )
-                              }
-                              className="p-1 hover:text-[#5F252D] cursor-pointer"
-                              aria-label="Increase quantity"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
-                          {/* Line Total */}
-                          <span className="font-semibold text-base w-16 text-right">
-                            ₹{item.variant.price * item.quantity}
-                          </span>
-
-                          {/* Remove */}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              removeFromCustomList(
-                                item.product.id,
-                                item.variant.id
-                              )
-                            }
-                            className="text-[#8C4A55] hover:text-[#B45431] p-1.5 rounded-lg hover:bg-[#EAE2D5] cursor-pointer transition-colors"
-                            aria-label="Remove item"
-                            title="Remove from list"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* 4. High-Contrast Quick-Add Chips & Escape Hatch */}
-              <div className="flex flex-col gap-3 pt-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs uppercase tracking-wider text-[#5F252D] font-bold">
-                    {lang === "kn" ? "+ ಪಟ್ಟಿಗೆ ಇನ್ನಷ್ಟು ಸೇರಿಸಿ:" : "+ Add more essentials to your list:"}
-                  </span>
-
-                  {/* Navigate to dedicated Full Pantry page */}
-                  <Link
-                    href="/pantry"
-                    className="text-xs text-[#5F252D] hover:text-[#461920] underline underline-offset-4 decoration-[#5F252D]/40 hover:decoration-[#5F252D] font-medium flex items-center gap-1 cursor-pointer transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{lang === "kn" ? "ಪೂರ್ಣ ಅಡುಗೆಮನೆ ನೋಡಿ (೮ ವಿಭಾಗಗಳು)" : "Browse full pantry"}</span>
-                  </Link>
-                </div>
-
-                {/* High Contrast Quick Add Pills */}
-                <div className="flex flex-wrap gap-2.5">
-                  {PRODUCTS.slice(0, 5).map((prod) => (
-                    <button
-                      key={prod.id}
-                      type="button"
-                      onClick={() => {
-                        addToCustomList(prod, prod.variants[1] || prod.variants[0]);
-                        showToast(`Added ${prod.title} (250g) to your monthly list!`);
-                      }}
-                      className="bg-[#F4EFE6] hover:bg-[#FAF9F5] text-[#5F252D] font-semibold border border-[#D9CFBF] px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 cursor-pointer transition-all hover:scale-[1.02] shadow-xs"
-                    >
-                      <Plus className="w-3 h-3 text-[#5F252D]" />
-                      <span>{lang === "kn" ? prod.kannadaTitle : prod.title} (250g)</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Fixed Monthly Amount Summary Card */}
-            <div className="lg:col-span-4 flex flex-col gap-6">
-              <div className="bg-[#F4EFE6] text-[#1D1A17] rounded-3xl p-6 md:p-8 flex flex-col justify-between gap-6 shadow-md border border-[#D9CFBF] sticky top-28">
-                <div>
-                  <div className="flex items-center justify-between text-xs font-bold text-[#5F252D] uppercase tracking-wider mb-2">
-                    <span>{lang === "kn" ? "ನಿಮ್ಮ ತಿಂಗಳ ಮೊತ್ತ" : "Your Monthly Amount"}</span>
-                    {subscriptionTenure > 6 && (
-                      <span className="text-[11px] bg-[#5F252D] text-[#F4EFE6] px-2 py-0.5 rounded-full font-bold">
-                        {subscriptionTenure === 12 ? "10% OFF" : "5% OFF"}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="font-serif-brand text-4xl md:text-5xl text-[#5F252D] font-bold">
-                      ₹{monthlyAmount}
-                    </span>
-                    <span className="text-sm text-[#6B6157] font-medium">
-                      {lang === "kn" ? "/ ತಿಂಗಳು" : "/ month"}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-[#5A5048] mt-2 leading-relaxed">
-                    {lang === "kn"
-                      ? `${subscriptionTenure} ತಿಂಗಳಿಗೂ ಇದೇ ಬೆಲೆ. ಪ್ರತಿ ತಿಂಗಳು ತಾಜಾ ಪೆಟ್ಟಿಗೆ ನಿಮ್ಮ ಮನೆಗೆ ತಲುಪುತ್ತದೆ.`
-                      : `Fixed for the whole ${subscriptionTenure} months. Arrives automatically every month along The Step.`}
-                  </p>
-                </div>
-
-                <div className="space-y-2.5 text-xs text-[#6B6157] pt-4 border-t border-[#D9CFBF]">
-                  <div className="flex justify-between">
-                    <span>{lang === "kn" ? "ಆಯ್ಕೆಯ ಅವಧಿ:" : "Tenure commitment:"}</span>
-                    <span className="font-semibold text-[#1D1A17]">
-                      {subscriptionTenure} {lang === "kn" ? "ತಿಂಗಳು" : "months"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>{lang === "kn" ? "ವಿತರಣಾ ಶುಲ್ಕ:" : "Delivery cost:"}</span>
-                    <span className="font-semibold text-[#506D41]">
-                      {lang === "kn" ? "ಸದಾ ಉಚಿತ" : "Free"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>{lang === "kn" ? "ಯುಪಿಐ ಆಟೋಪೇ ಮ್ಯಾಂಡೇಟ್:" : "UPI AutoPay mandate:"}</span>
-                    <span className="font-semibold text-[#1D1A17]">₹{monthlyAmount}</span>
-                  </div>
-                </div>
-
-                {/* 5. High-Impact Visual Anchor Button & Trust Reassurance */}
-                <div className="flex flex-col gap-3">
-                  {showAutoPaySuccess ? (
-                    <div className="bg-[#506D41] text-white p-4 rounded-2xl text-center text-xs font-medium animate-in zoom-in-95 duration-200">
-                      <Check className="w-5 h-5 mx-auto mb-1 text-white" />
-                      <span>
-                        {lang === "kn"
-                          ? "ಯುಪಿಐ ಆಟೋಪೇ ಮ್ಯಾಂಡೇಟ್ ಸೆಟ್ ಆಗಿದೆ!"
-                          : "UPI AutoPay Mandate Set! Welcome to Khaadyam Monthly Family."}
-                      </span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleStartSubscription("Custom List", monthlyAmount)}
-                      className="w-full bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3.5 px-6 rounded-full text-sm font-semibold transition-smooth shadow-md hover:shadow-lg cursor-pointer flex items-center justify-center gap-2.5 group"
-                    >
-                      <span>{lang === "kn" ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆ ಪ್ರಾರಂಭಿಸಿ" : "Set up monthly box"}</span>
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-[#F4EFE6]" />
-                    </button>
-                  )}
-
-                  {/* Trust Reassurance Line */}
-                  <div className="flex items-center justify-center gap-1.5 text-center text-[11px] text-[#7C6F64] font-medium pt-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#506D41] shrink-0" />
-                    <span>
-                      {lang === "kn"
-                        ? "ಮೊದಲ ತಿಂಗಳ ನಂತರ ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ವಿರಾಮಗೊಳಿಸಿ, ಬದಲಿಸಿ ಅಥವಾ ರದ್ದುಮಾಡಿ."
-                        : "Pause, swap items, or cancel anytime after the first cycle."}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 2: READY-MADE MONTHLY BOXES */}
-        {activeTab === "ready-made" && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-300">
-            {SUBSCRIPTION_BOXES.map((box) => (
-              <div
-                key={box.id}
-                className="bg-[#F4EFE6] text-[#1D1A17] rounded-3xl p-6 flex flex-col justify-between gap-6 shadow-md border border-[#D9CFBF] relative overflow-hidden"
-              >
-                <div
-                  className="absolute top-0 left-0 right-0 h-2"
-                  style={{ backgroundColor: box.accentColor }}
-                />
-
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#6B6157] mb-2">
-                    <span className="font-semibold uppercase tracking-wider text-[11px] text-[#5F252D]">
-                      {lang === "kn" ? "ಸಿದ್ಧಪಡಿಸಿದ ಪೆಟ್ಟಿಗೆ" : "Amma's Curated Box"}
-                    </span>
-                  </div>
-
-                  <h3 className="font-serif-brand text-2xl text-[#1D1A17]">
-                    {lang === "kn" ? box.kannadaTitle : box.title}
-                  </h3>
-                  <p className="text-xs text-[#5A5048] mt-1">{box.description}</p>
-
-                  <div className="mt-4 p-3.5 bg-[#FAF9F5] border border-[#E2D9CA] rounded-xl text-xs text-[#5A5048]">
-                    <span className="font-semibold text-[#1D1A17] block mb-1">
-                      {lang === "kn" ? `ಒಳಗೊಂಡಿರುವ ${box.itemsCount} ಪದಾರ್ಥಗಳು:` : `Includes ${box.itemsCount} curated items:`}
-                    </span>
-                    <p className="leading-relaxed">{box.itemsSummary}</p>
-                  </div>
-                </div>
-
-                <div className="pt-2">
-                  <div className="flex items-baseline gap-1.5 mb-4">
-                    <span className="font-serif-brand text-3xl text-[#5F252D] font-bold">
-                      ₹{box.monthlyPrice}
-                    </span>
-                    <span className="text-xs text-[#6B6157]">
-                      {lang === "kn" ? "/ ತಿಂಗಳು" : "/ month"}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleStartSubscription(box.title, box.monthlyPrice)}
-                    className="w-full bg-[#5F252D] hover:bg-[#461920] text-[#F4EFE6] py-3 rounded-full text-xs font-semibold transition-smooth shadow-sm cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <span>{lang === "kn" ? "ಇದು ಸಾಕು · ಆಯ್ಕೆ ಮಾಡಿ" : "Choose this box"}</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* TAB 3: BY CATEGORY FAMILY */}
-        {activeTab === "category" && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-in fade-in duration-300">
-            {FOOD_FAMILIES.map((fam) => (
-              <div
-                key={fam.id}
-                className="bg-[#F4EFE6] text-[#1D1A17] rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm border border-[#D9CFBF] border-t-4"
-                style={{ borderTopColor: fam.accentColor }}
-              >
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#6B6157] mb-1">
-                    <span className="text-[10px] font-semibold uppercase">
-                      {lang === "kn" ? "ತಿಂಗಳ ಚಂದಾದಾರಿಕೆ" : "Monthly Family"}
-                    </span>
-                  </div>
-                  <h4 className="font-serif-brand text-xl text-[#1D1A17]">
-                    {lang === "kn" ? fam.kannadaName : fam.name}
-                  </h4>
-                  <p className="text-xs text-[#5A5048] mt-1">
-                    {lang === "kn" ? fam.kannadaDescription : fam.description}
-                  </p>
-                </div>
-
-                <div className="pt-2">
-                  <span className="text-sm font-semibold text-[#5F252D] block mb-2">
-                    ₹590 {lang === "kn" ? "/ ತಿಂಗಳು" : "/ month"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleStartSubscription(`${fam.name} Family`, 590)}
-                    className="w-full bg-[#5F252D] text-[#F4EFE6] py-2.5 rounded-full text-xs font-medium transition-smooth hover:bg-[#461920] cursor-pointer"
-                  >
-                    {lang === "kn" ? `${fam.kannadaName} ಪಡೆಯಿರಿ` : `Subscribe to ${fam.name}`}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
+            {quantity > 1 && (
+              <span className="absolute right-[4%] top-[4%] min-w-8 h-8 px-2 rounded-full bg-[#5F252D] text-[#FFF6E4] text-sm font-semibold flex items-center justify-center">×{quantity}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {!lines.length && <p className="absolute inset-0 flex items-center justify-center text-[#4A3A24] text-lg md:text-2xl font-medium text-center px-16">{empty}</p>}
+    </div>
   );
 }

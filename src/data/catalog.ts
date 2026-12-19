@@ -1,7 +1,7 @@
 export interface ProductVariant {
   id: string;
-  weight: string; // "100 g", "250 g", "500 g"
-  weightGrams: number;
+  weight: string;
+  /** Whole rupees. */
   price: number;
   originalPrice?: number;
 }
@@ -14,14 +14,17 @@ export interface Product {
   familyId: string;
   tagline: string;
   ammaNote: string;
-  ammaNoteEn?: string;
-  image?: string;
+  ammaNoteEn: string;
   goesWith: string[];
+  /** One pack size per product. The variant id is the product id. */
   variants: ProductVariant[];
-  ingredients: string;
   accentColor: string;
-  inStock: boolean;
-  featured?: boolean;
+  description: string;
+  soldOut: boolean;
+  image?: string;
+  ingredients?: string;
+  nutrition?: string;
+  shelfLife?: string;
 }
 
 export interface FoodFamily {
@@ -36,15 +39,14 @@ export interface FoodFamily {
 
 export interface MealPlate {
   id: string;
-  slug: string;
   title: string;
   kannadaTitle: string;
   description: string;
   kannadaDescription: string;
+  /** Always the sum of the packs inside, so it matches the cart. */
   price: number;
-  colors: [string, string, string];
+  colors: string[];
   includedProductIds: string[];
-  suggestedAddonId: string;
 }
 
 export interface SubscriptionBox {
@@ -52,481 +54,287 @@ export interface SubscriptionBox {
   title: string;
   kannadaTitle: string;
   description: string;
-  monthlyPrice: number;
-  itemsCount: number;
-  itemsSummary: string;
+  kannadaDescription: string;
+  includedProductIds: string[];
   accentColor: string;
 }
 
 export interface CustomerMemory {
   id: string;
   quote: string;
-  kannadaQuote?: string;
   author: string;
   city: string;
-  relation: string;
 }
 
 export const FOOD_FAMILIES: FoodFamily[] = [
   {
-    id: "chutney-pudi",
-    slug: "chutney-pudi",
-    name: "Chutney Pudi",
+    id: "chutney",
+    slug: "chutney",
+    name: "Chutney",
+    kannadaName: "ಚಟ್ನಿ",
+    accentColor: "#506D41",
+    description: "Tangy, hot and savoury chutneys for rotti, rice, idli and dosa.",
+    kannadaDescription: "ರೊಟ್ಟಿ, ಅನ್ನ, ಇಡ್ಲಿ ಮತ್ತು ದೋಸೆಗೆ ಹುಳಿ, ಖಾರದ ಚಟ್ನಿಗಳು.",
+  },
+  {
+    id: "chatnipudi",
+    slug: "chatnipudi",
+    name: "Chatnipudi",
     kannadaName: "ಚಟ್ನಿ ಪುಡಿ",
     accentColor: "#5F252D",
-    description: "Dry roasted seed and lentil powders for idli, dosa, and hot steamed rice with ghee.",
-    kannadaDescription: "ಇಡ್ಲಿ, ದೋಸೆ ಮತ್ತು ಬಿಸಿ ಅನ್ನಕ್ಕೆ ಸವಿಯುವ ಪರಿಮಳದ ಪುಡಿಗಳು.",
+    description: "Dry chutney powders for idli, dosa, and hot rice with ghee.",
+    kannadaDescription: "ಇಡ್ಲಿ, ದೋಸೆ ಮತ್ತು ಬಿಸಿ ಅನ್ನಕ್ಕೆ ಸವಿಯುವ ಪುಡಿಗಳು.",
   },
   {
-    id: "chutney-gojju",
-    slug: "chutney-gojju",
-    name: "Chutney & Gojju",
-    kannadaName: "ಚಟ್ನಿ ಮತ್ತು ಗೊಜ್ಜು",
-    accentColor: "#506D41",
-    description: "Slow-simmered tangy, sweet, and spicy preserves made with tamarind, jaggery, and native greens.",
-    kannadaDescription: "ಹುಳಿ, ಸಿಹಿ, ಖಾರದ ಸಾಂಪ್ರದಾಯಿಕ ಗೊಜ್ಜುಗಳು.",
-  },
-  {
-    id: "uppinakayi",
-    slug: "uppinakayi",
-    name: "Uppinakayi",
-    kannadaName: "ಉಪ್ಪಿನಕಾಯಿ",
+    id: "powder",
+    slug: "powder",
+    name: "Powder",
+    kannadaName: "ಮಸಾಲೆ ಪುಡಿ",
     accentColor: "#B45431",
-    description: "Cold-pressed gingelly oil pickles matured in earthen Bharanis using heritage family brine.",
-    kannadaDescription: "ಮಣ್ಣಿನ ಭರಣಿಯಲ್ಲಿ ಮಾಗಿಸಿದ ಸಾಂಪ್ರದಾಯಿಕ ಉಪ್ಪಿನಕಾಯಿ.",
+    description: "Everyday cooking powders for saaru, sambar and palya.",
+    kannadaDescription: "ಸಾರು, ಸಾಂಬಾರ್ ಮತ್ತು ಪಲ್ಯಕ್ಕೆ ದಿನನಿತ್ಯದ ಪುಡಿಗಳು.",
   },
   {
-    id: "bath-pudi",
-    slug: "bath-pudi-masala",
-    name: "Bath Pudi & Masala",
-    kannadaName: "ಭಾತ್ ಪುಡಿ ಮತ್ತು ಮಸಾಲಾ",
+    id: "rice-mixtures",
+    slug: "rice-mixtures",
+    name: "Rice Mixtures",
+    kannadaName: "ಅನ್ನದ ಮಿಶ್ರಣಗಳು",
     accentColor: "#764D30",
-    description: "Hand-pounded regional spices for authentic Davangere Benne Dosa, Bisi Bele Bath, and Saaru.",
-    kannadaDescription: "ಕೈಕುಟ್ಟಿದ ಅಸಲಿ ಮಸಾಲೆ ಮತ್ತು ಪರಿಮಳದ ಭಾತ್ ಪುಡಿಗಳು.",
+    description: "Mixes for puliogare, bisi bele bath and vangi bath.",
+    kannadaDescription: "ಪುಳಿಯೋಗರೆ, ಬಿಸಿಬೇಳೆ ಭಾತ್ ಮತ್ತು ವಾಂಗಿ ಭಾತ್ ಮಿಶ್ರಣಗಳು.",
   },
   {
-    id: "sandige-happala",
-    slug: "sandige-happala",
-    name: "Sandige & Happala",
-    kannadaName: "ಸಂಡಿಗೆ ಮತ್ತು ಹಪ್ಪಳ",
-    accentColor: "#C3B59F",
-    description: "Sun-dried ash gourd, rice dough, and sago crisps made traditionally on summer terraces.",
-    kannadaDescription: "ಬಿಸಿಲಿನಲ್ಲಿ ಒಣಗಿಸಿದ ಗರಿಗರಿ ಸಂಡಿಗೆ, ಹಪ್ಪಳಗಳು.",
+    id: "nutrition",
+    slug: "nutrition",
+    name: "Nutrition Mixes",
+    kannadaName: "ಪೋಷಣೆ",
+    accentColor: "#663F52",
+    description: "Badam powder and malts to stir into a warm cup.",
+    kannadaDescription: "ಬೆಚ್ಚಗಿನ ಲೋಟಕ್ಕೆ ಬಾದಾಮಿ ಪುಡಿ ಮತ್ತು ಮಾಲ್ಟ್‌ಗಳು.",
   },
   {
-    id: "kurukalu",
-    slug: "kurukalu",
-    name: "Kurukalu",
+    id: "papad",
+    slug: "papad",
+    name: "Papad",
+    kannadaName: "ಹಪ್ಪಳ",
+    accentColor: "#8A6A2F",
+    description: "Papads and sandige to fry or roast beside any meal.",
+    kannadaDescription: "ಊಟದ ಜೊತೆಗೆ ಕರಿಯಲು ಅಥವಾ ಸುಡಲು ಹಪ್ಪಳ, ಸಂಡಿಗೆ.",
+  },
+  {
+    id: "pickle",
+    slug: "pickle",
+    name: "Pickle",
+    kannadaName: "ಉಪ್ಪಿನಕಾಯಿ",
+    accentColor: "#2F3F6F",
+    description: "Lime and mango pickles for curd rice and everyday meals.",
+    kannadaDescription: "ಮೊಸರನ್ನ ಮತ್ತು ದಿನದ ಊಟಕ್ಕೆ ನಿಂಬೆ, ಮಾವಿನ ಉಪ್ಪಿನಕಾಯಿ.",
+  },
+  {
+    id: "snacks",
+    slug: "snacks",
+    name: "Snacks",
     kannadaName: "ಕುರುಕಲು",
     accentColor: "#302A25",
-    description: "Crisp, stone-ground savory snacks like Nippattu, Kodbale, and roasted spiced grains.",
-    kannadaDescription: "ಸಂಜೆಯ ಚಹಾಗೆ ಜೊತೆಯಾಗುವ ಗರಿಗರಿ ತಿಂಡಿಗಳು.",
-  },
-  {
-    id: "sihi",
-    slug: "sihi",
-    name: "Sihi",
-    kannadaName: "ಸಿಹಿ",
-    accentColor: "#2F3F6F",
-    description: "Festive sweets, stone-ground laddu mixes, and pure organic jaggery payasa bases.",
-    kannadaDescription: "ಹಬ್ಬದ ದಿನಗಳ ಸವಿಯಾದ ಶುದ್ಧ ಸಿಹಿ ತಿನಿಸುಗಳು.",
-  },
-  {
-    id: "malts-health",
-    slug: "malts-health-mixes",
-    name: "Malts & Health Mixes",
-    kannadaName: "ಪೋಷಣೆ ಮತ್ತು ಮಾಲ್ಟ್",
-    accentColor: "#663F52",
-    description: "Sprouted finger millet (Ragi), whole pulses, and nuts roasted slowly for daily nourishment.",
-    kannadaDescription: "ಮೊಳಕೆ ಕಟ್ಟಿದ ರಾಗಿ ಮತ್ತು ಧಾನ್ಯಗಳ ಶುದ್ಧ ಪೌಷ್ಟಿಕ ಆಹಾರ.",
+    description: "Crisp savouries for tea time, guests and travel.",
+    kannadaDescription: "ಚಹಾ ಸಮಯ, ಅತಿಥಿಗಳು ಮತ್ತು ಪ್ರಯಾಣಕ್ಕೆ ಗರಿಗರಿ ತಿಂಡಿಗಳು.",
   },
 ];
 
-export const PRODUCTS: Product[] = [
-  {
-    id: "gurellu-pudi",
-    slug: "gurellu-chutney-pudi",
-    title: "Gurellu Chutney Pudi",
-    kannadaTitle: "ಗುರೆಳ್ಳು ಚಟ್ನಿ ಪುಡಿ",
-    familyId: "chutney-pudi",
-    tagline: "Roasted Niger seed, Byadgi chilli & garlic",
-    ammaNote:
-      "ಗುರೆಳ್ಳನ್ನು ಸಣ್ಣ ಉರಿಯಲ್ಲಿ ಪರಿಮಳ ಬರುವವರೆಗೆ ಹುರಿದು, ಬ್ಯಾಡಗಿ ಮೆಣಸಿನಕಾಯಿ ಮತ್ತು ಬೆಳ್ಳುಳ್ಳಿ ಜೊತೆ ಕುಟ್ಟಿದ್ದು. ಬಿಸಿ ಅನ್ನಕ್ಕೆ ತುಪ್ಪ ಬೆರೆಸಿ ತಿಂದರೆ ಬೇರೇನೂ ಬೇಡ.",
-    ammaNoteEn:
-      "Niger seeds slow-roasted on iron kadhais until nutty and aromatic, hand-pounded with dry Byadgi chillies and native garlic. Mixed with piping hot steamed rice and cow ghee, it is comfort unmatched.",
-    image: "/bharani.jpg",
-    goesWith: ["Hot steamed rice & cow ghee", "Jowar rotti", "Curd rice"],
-    variants: [
-      { id: "gur-100", weight: "100 g", weightGrams: 100, price: 110 },
-      { id: "gur-250", weight: "250 g", weightGrams: 250, price: 240, originalPrice: 275 },
-      { id: "gur-500", weight: "500 g", weightGrams: 500, price: 450, originalPrice: 550 },
-    ],
-    ingredients: "Niger seeds (Gurellu), Byadgi dry chillies, Garlic, Cumin, Curry leaves, Sea salt.",
-    accentColor: "#5F252D",
-    inStock: true,
-    featured: true,
-  },
-  {
-    id: "shenga-pudi",
-    slug: "shenga-chutney-pudi",
-    title: "Shenga Chutney Pudi",
-    kannadaTitle: "ಶೇಂಗಾ ಚಟ್ನಿ ಪುಡಿ",
-    familyId: "chutney-pudi",
-    tagline: "Golden groundnut, crisp curry leaf & hing",
-    ammaNote:
-      "ದಾವಣಗೆರೆಯ ನಾಟಿ ಕಡಲೆಕಾಯಿ. ಸಿಪ್ಪೆ ತೆಗೆದು ಹದವಾಗಿ ಹುರಿದು ತಯಾರಿಸಿದ ಪುಡಿ. ಇಡ್ಲಿ, ದೋಸೆಗೆ ಎಣ್ಣೆ ಅಥವಾ ಮೊಸರು ಬೆರೆಸಿ ನೆಂಚಿಕೊಳ್ಳಿ.",
-    ammaNoteEn:
-      "Davangere native groundnuts, gently hulled and slow-roasted on low flame. Mix with cold-pressed groundnut oil or fresh thick curd to dip your crispy dosas and soft idlis.",
-    image: "/bharani.jpg",
-    goesWith: ["Davangere Benne Dosa", "Thalipeeth", "Hot Paddu"],
-    variants: [
-      { id: "she-100", weight: "100 g", weightGrams: 100, price: 95 },
-      { id: "she-250", weight: "250 g", weightGrams: 250, price: 210, originalPrice: 235 },
-      { id: "she-500", weight: "500 g", weightGrams: 500, price: 390, originalPrice: 470 },
-    ],
-    ingredients: "Native Groundnuts (Shenga), Byadgi chillies, Tamarind, Jaggery, Asafoetida (Hing), Salt.",
-    accentColor: "#5F252D",
-    inStock: true,
-    featured: true,
-  },
-  {
-    id: "agase-pudi",
-    slug: "agase-beeja-pudi",
-    title: "Agase Beeja Chutney Pudi",
-    kannadaTitle: "ಅಗಸೆ ಬೀಜದ ಚಟ್ನಿ ಪುಡಿ",
-    familyId: "chutney-pudi",
-    tagline: "Nutrient-dense roasted flaxseeds & dry garlic",
-    ammaNote:
-      "ಆರೋಗ್ಯಕ್ಕೆ ಅಗಸೆ ಬೀಜ ಅತಿ ಶ್ರೇಷ್ಠ. ಪ್ರತಿದಿನ ಊಟದ ಮೊದಲ ತುತ್ತಿಗೆ ಒಂದು ಚಮಚ ತುಪ್ಪದೊಂದಿಗೆ ಸವಿಯಿರಿ.",
-    ammaNoteEn:
-      "Flaxseeds are nature's quiet healer. Slow-toasted and hand-pounded with dry red chillies and fragrant garlic. Savor your meal's first morsel of rice with a spoon of Agase pudi and warm ghee.",
-    image: "/bharani.jpg",
-    goesWith: ["Morning Rice porridge", "Chapati with ghee", "Ragi Rotti"],
-    variants: [
-      { id: "aga-100", weight: "100 g", weightGrams: 100, price: 120 },
-      { id: "aga-250", weight: "250 g", weightGrams: 250, price: 260 },
-      { id: "aga-500", weight: "500 g", weightGrams: 500, price: 490 },
-    ],
-    ingredients: "Flaxseeds (Agase), Dry red chillies, Garlic cloves, Cumin, Curry leaves, Rock salt.",
-    accentColor: "#5F252D",
-    inStock: true,
-  },
-  {
-    id: "mavina-gojju",
-    slug: "mavinakayi-menasinakai-gojju",
-    title: "Mavinakayi Gojju",
-    kannadaTitle: "ಮಾವಿನಕಾಯಿ ಮೆಣಸಿನಕಾಯಿ ಗೊಜ್ಜು",
-    familyId: "chutney-gojju",
-    tagline: "Sour green mango, whole mustard & organic jaggery",
-    ammaNote:
-      "ಮಾವಿನಕಾಯಿಯ ಹುಳಿ, ಬೆಲ್ಲದ ಸಿಹಿ ಮತ್ತು ಮೆಣಸಿನಕಾಯಿಯ ಖಾರ ಸಮತೋಲನವಾಗಿ ಸೇರಿದಾಗ ನಾಲಿಗೆಗೆ ಹಬ್ಬ.",
-    ammaNoteEn:
-      "The sharp tang of country mangoes simmered slowly with organic jaggery and roasted mustard seeds. When sour, sweet, and spice find balance, every meal becomes a festival.",
-    image: "/bharani.jpg",
-    goesWith: ["Curd rice", "Akki Rotti", "Hot poori"],
-    variants: [
-      { id: "mvg-100", weight: "100 g", weightGrams: 100, price: 130 },
-      { id: "mvg-250", weight: "250 g", weightGrams: 250, price: 285 },
-      { id: "mvg-500", weight: "500 g", weightGrams: 500, price: 530 },
-    ],
-    ingredients: "Raw Country Mango, Organic Jaggery, Green chillies, Mustard seeds, Fenugreek, Sesame oil.",
-    accentColor: "#506D41",
-    inStock: true,
-    featured: true,
-  },
-  {
-    id: "amtekai-uppinakayi",
-    slug: "kadu-amtekayi-uppinakayi",
-    title: "Kaadu Amtekayi Uppinakayi",
-    kannadaTitle: "ಕಾಡು ಅಮ್ತೆಕಾಯಿ ಉಪ್ಪಿನಕಾಯಿ",
-    familyId: "uppinakayi",
-    tagline: "Wild Indian Hog Plum matured in cold-pressed oil",
-    ammaNote:
-      "ಮಲೆನಾಡ ಕಾಡಿನ ಅಮ್ತೆಕಾಯಿ. ಮಣ್ಣಿನ ಭರಣಿಯಲ್ಲಿ ಮೂರು ತಿಂಗಳು ಉಪ್ಪಿನಲ್ಲಿ ಮಾಗಿಸಿ ಹದವಾಗಿ ಒಗ್ಗರಣೆ ಕೊಟ್ಟದ್ದು.",
-    ammaNoteEn:
-      "Wild Hog Plums gathered from Malnad forests, aged for three full months inside earthen ceramic bharanis in sea salt brine, then seasoned in cold-pressed sesame oil.",
-    image: "/bharani.jpg",
-    goesWith: ["Rice ganji on a rainy day", "Curd rice", "Majjige huli anna"],
-    variants: [
-      { id: "amt-100", weight: "100 g", weightGrams: 100, price: 140 },
-      { id: "amt-250", weight: "250 g", weightGrams: 250, price: 310 },
-      { id: "amt-500", weight: "500 g", weightGrams: 500, price: 580 },
-    ],
-    ingredients: "Wild Hog Plums (Amtekai), Cold-pressed Gingelly Oil, Stone ground mustard, Byadgi chilli, Sea salt.",
-    accentColor: "#B45431",
-    inStock: true,
-    featured: true,
-  },
-  {
-    id: "bisi-bele-bath-pudi",
-    slug: "davangere-bisi-bele-bath-pudi",
-    title: "Davangere Bisi Bele Bath Pudi",
-    kannadaTitle: "ದಾವಣಗೆರೆ ಬಿಸಿಬೇಳೆ ಭಾತ್ ಪುಡಿ",
-    familyId: "bath-pudi",
-    tagline: "Kapok buds, stone flower, cinnamon & 14 spices",
-    ammaNote:
-      "ಮರಾಠಿ ಮೊಗ್ಗು ಮತ್ತು ಕಲ್ಲು ಹೂವಿನ ಪರಿಮಳವೇ ಈ ಪುಡಿಯ ಜೀವ. ಮನೆಯಲ್ಲಿ ಮಾಡಿದಾಗ ಇಡೀ ಬೀದಿಗೆ ಕಂಪು ಹರಡುತ್ತದೆ.",
-    ammaNoteEn:
-      "Aromatic kapok buds (Marathi Moggu) and stone flower give this masala its unmistakable soul. When cooking on the stove, the fragrant aroma drifts across the whole street.",
-    image: "/bharani.jpg",
-    goesWith: ["Traditional Bisi Bele Bath", "Khara Pongal", "Vegetable Khichdi"],
-    variants: [
-      { id: "bbb-100", weight: "100 g", weightGrams: 100, price: 125 },
-      { id: "bbb-250", weight: "250 g", weightGrams: 250, price: 275 },
-      { id: "bbb-500", weight: "500 g", weightGrams: 500, price: 510 },
-    ],
-    ingredients: "Coriander seeds, Byadgi chillies, Cinnamon, Cloves, Kapok buds, Stone flower, Chana dal, Fenugreek.",
-    accentColor: "#764D30",
-    inStock: true,
-    featured: true,
-  },
-  {
-    id: "boodu-kumbhala-sandige",
-    slug: "boodu-kumbhala-sandige",
-    title: "Boodu Kumbhala Sandige",
-    kannadaTitle: "ಬೂದು ಕುಂಬಳಕಾಯಿ ಸಂಡಿಗೆ",
-    familyId: "sandige-happala",
-    tagline: "Sun-dried ash gourd and spiced urad dal pearls",
-    ammaNote:
-      "ಕುಂಬಳಕಾಯಿಯ ನೀರು ಬಸಿದು, ಉದ್ದಿನ ಬೇಳೆಯೊಂದಿಗೆ ರುಬ್ಬಿ ಎಳೆ ಬಿಸಿಲಿನಲ್ಲಿ ಒಣಗಿಸಿದ ಸಂಡಿಗೆ. ಕರಿದಾಗ ನಾಲಿಗೆಯಲ್ಲಿ ಕರಗುತ್ತದೆ.",
-    ammaNoteEn:
-      "Fresh ash gourd strained overnight, ground with spiced urad dal and sun-dried on terrace cotton sheets. Puffs up delicately and melts on your tongue the moment it is fried.",
-    image: "/bharani.jpg",
-    goesWith: ["Saaru Anna (Rasam Rice)", "Majjige Saaru", "Tomato Bath"],
-    variants: [
-      { id: "bks-100", weight: "100 g", weightGrams: 100, price: 115 },
-      { id: "bks-250", weight: "250 g", weightGrams: 250, price: 250 },
-      { id: "bks-500", weight: "500 g", weightGrams: 500, price: 470 },
-    ],
-    ingredients: "Ash gourd, Urad dal, Green chillies, Asafoetida, Cumin, Salt.",
-    accentColor: "#C3B59F",
-    inStock: true,
-  },
-  {
-    id: "nippattu-crunch",
-    slug: "davangere-kai-nippattu",
-    title: "Davangere Kai Nippattu",
-    kannadaTitle: "ದಾವಣಗೆರೆ ಕೈ ನಿಪ್ಪಟ್ಟು",
-    familyId: "kurukalu",
-    tagline: "Hand-pressed rice crackers with crushed peanuts & curry leaves",
-    ammaNote:
-      "ಅಜ್ಜಿಯ ಕಾಲದ ಹದ. ಕೈಯಲ್ಲೇ ತಟ್ಟಿ, ಕಾದ ಕಡಲೆಕಾಯಿ ಎಣ್ಣೆಯಲ್ಲಿ ಗರಿಗರಿಯಾಗಿ ಕರಿದ ನಿಪ್ಪಟ್ಟು. ಸಂಜೆಯ ಕಾಫಿ ಜೊತೆ ಹೇಳಿಮಾಡಿಸಿದ ತಿನಿಸು.",
-    ammaNoteEn:
-      "Grandmother's heirloom rhythm. Flattened by hand and crisp-fried in cold-pressed groundnut oil with roasted peanuts and fresh curry leaves. Made for evening filter coffee.",
-    image: "/bharani.jpg",
-    goesWith: ["Evening Filter Coffee", "Sulaimani Chai", "Dry Chutney dip"],
-    variants: [
-      { id: "nip-100", weight: "100 g", weightGrams: 100, price: 85 },
-      { id: "nip-250", weight: "250 g", weightGrams: 250, price: 195 },
-      { id: "nip-500", weight: "500 g", weightGrams: 500, price: 370 },
-    ],
-    ingredients: "Rice flour, Roasted peanuts, Fried gram, Sesame seeds, Dry chillies, Curry leaves, Groundnut oil.",
-    accentColor: "#302A25",
-    inStock: true,
-    featured: true,
-  },
-  {
-    id: "rave-unde",
-    slug: "kempu-sajjige-rave-unde",
-    title: "Kempu Sajjige Rave Unde",
-    kannadaTitle: "ಕೆಂಪು ಸಜ್ಜಿಗೆ ರವೆ ಉಂಡೆ",
-    familyId: "sihi",
-    tagline: "Golden semolina, fresh coconut, dry fruits & pure cow ghee",
-    ammaNote:
-      "ತುಪ್ಪದಲ್ಲಿ ಘಮಘಮಿಸುವಂತೆ ಹುರಿದ ರವೆ, ತುರಿದ ಕೊಬ್ಬರಿ ಮತ್ತು ಯಾಲಕ್ಕಿ ಸುವಾಸನೆ. ಪ್ರತಿಯೊಂದು ಉಂಡೆಯಲ್ಲೂ ಹಬ್ಬದ ಅನುಭವ.",
-    ammaNoteEn:
-      "Fine semolina roasted golden in pure A2 cow ghee with fresh grated dry coconut, cardamom, and roasted cashews. A taste of childhood festivities in every single bite.",
-    image: "/bharani.jpg",
-    goesWith: ["Festive Thali", "Afternoon sweet treat", "Travel box"],
-    variants: [
-      { id: "rav-100", weight: "100 g", weightGrams: 100, price: 120 },
-      { id: "rav-250", weight: "250 g", weightGrams: 250, price: 270 },
-      { id: "rav-500", weight: "500 g", weightGrams: 500, price: 510 },
-    ],
-    ingredients: "Fine semolina (Chiroti Rava), Pure Cow Ghee, Grated dry coconut, Sugar, Cardamom, Cashews, Raisins.",
-    accentColor: "#2F3F6F",
-    inStock: true,
-  },
-  {
-    id: "ragi-malt-poshane",
-    slug: "sprouted-ragi-badam-malt",
-    title: "Mulaike Ragi & Badam Malt",
-    kannadaTitle: "ಮೊಳಕೆ ರಾಗಿ ಮತ್ತು ಬಾದಾಮಿ ಮಾಲ್ಟ್",
-    familyId: "malts-health",
-    tagline: "Sun-sprouted Ragi, Mamra almonds, green cardamom",
-    ammaNote:
-      "ಮೊಳಕೆ ಕಟ್ಟಿ ಹುರಿದ ರಾಗಿ ಜೀರ್ಣಕ್ಕೆ ಸುಲಭ, ರಕ್ತಕ್ಕೆ ಬಲ. ಬೆಳಿಗ್ಗೆ ಬೆಚ್ಚಗಿನ ಹಾಲಿನಲ್ಲಿ ಅಥವಾ ಮಜ್ಜಿಗೆಯಲ್ಲಿ ಬೆರೆಸಿ ಕುಡಿಯಿರಿ.",
-    ammaNoteEn:
-      "Whole native ragi sprouted in the morning sun, slow-roasted and ground with whole almonds. Light on digestion and deeply nourishing. Whisk into warm milk or morning buttermilk.",
-    image: "/bharani.jpg",
-    goesWith: ["Warm A2 Cow Milk", "Morning fresh Majjige (Buttermilk)"],
-    variants: [
-      { id: "rag-100", weight: "100 g", weightGrams: 100, price: 135 },
-      { id: "rag-250", weight: "250 g", weightGrams: 250, price: 300 },
-      { id: "rag-500", weight: "500 g", weightGrams: 500, price: 560 },
-    ],
-    ingredients: "Sprouted Finger Millet (Ragi), Whole Almonds, Cardamom, Roasted gram.",
-    accentColor: "#663F52",
-    inStock: true,
-    featured: true,
-  },
-];
+// id, English name, Kannada name, price (₹), pack (g), tagline, note (en), note (kn), goes with
+type Row = [string, string, string, number, number, string, string, string, string[]];
 
-export const MEAL_PLATES: MealPlate[] = [
+const PRICE_LIST: Record<string, Row[]> = {
+  chutney: [
+    ["lime-chutney", "Lime Chutney", "ನಿಂಬೆ ಚಟ್ನಿ", 150, 200, "Bright, sour and good with everything", "When lunch feels dull, put a little lime chutney on the side.", "ಊಟ ಸಪ್ಪೆ ಅನಿಸಿದರೆ ಪಕ್ಕದಲ್ಲಿ ಸ್ವಲ್ಪ ನಿಂಬೆ ಚಟ್ನಿ ಹಾಕಿಕೊಳ್ಳಿ.", ["Curd rice", "Chapati", "Akki rotti"]],
+    ["red-chutney", "Red Chutney", "ಕೆಂಪು ಚಟ್ನಿ", 160, 200, "The red one for your dosa", "Spread it inside a hot dosa, then fold. That is all.", "ಬಿಸಿ ದೋಸೆಯ ಒಳಗೆ ಹಚ್ಚಿ ಮಡಚಿ. ಅಷ್ಟೇ ಸಾಕು.", ["Dosa", "Idli", "Paddu"]],
+    ["ginger-chutney", "Ginger Chutney", "ಶುಂಠಿ ಚಟ್ನಿ", 150, 200, "Warm ginger for the breakfast plate", "Serve it with something hot off the tawa.", "ತವೆಯಿಂದ ಇಳಿಸಿದ ಬಿಸಿ ತಿಂಡಿಯ ಜೊತೆ ಬಡಿಸಿ.", ["Pesarattu", "Idli", "Upma"]],
+    ["karindi-chutney", "Karindi Chutney", "ಕಾರಿಂಡಿ ಚಟ್ನಿ", 80, 200, "A North Karnataka rotti companion", "Break a jowar rotti and keep the karindi close.", "ಜೋಳದ ರೊಟ್ಟಿ ಮುರಿಯಿರಿ, ಕಾರಿಂಡಿ ಹತ್ತಿರ ಇಟ್ಟುಕೊಳ್ಳಿ.", ["Jowar rotti", "Hot rice", "Curd"]],
+    ["masala-khara", "Masala Khara", "ಮಸಾಲಾ ಖಾರ", 90, 100, "For those who ask for more heat", "Start with a small spoon. You can always take more.", "ಸಣ್ಣ ಚಮಚದಿಂದ ಶುರುಮಾಡಿ. ಬೇಕಾದರೆ ಮತ್ತೆ ಹಾಕಿಕೊಳ್ಳಿ.", ["Jowar rotti", "Mandakki", "Hot rice"]],
+    ["tamarind-chutney", "Tamarind Chutney", "ಹುಣಸೆ ಚಟ್ನಿ", 140, 200, "Deep, tangy tamarind", "Good with rotti, and good beside evening snacks too.", "ರೊಟ್ಟಿಗೂ ಸರಿ, ಸಂಜೆಯ ತಿಂಡಿಗೂ ಸರಿ.", ["Rotti", "Hot rice", "Evening snacks"]],
+    ["methi-chutney", "Methi Chutney", "ಮೆಂತ್ಯ ಚಟ್ನಿ", 130, 200, "Methi with its gentle bitterness", "Mix a spoon into hot rice and taste it slowly.", "ಬಿಸಿ ಅನ್ನಕ್ಕೆ ಒಂದು ಚಮಚ ಬೆರೆಸಿ ನಿಧಾನವಾಗಿ ಸವಿಯಿರಿ.", ["Hot rice", "Chapati", "Curd rice"]],
+    ["garlic-chutney", "Garlic Chutney", "ಬೆಳ್ಳುಳ್ಳಿ ಚಟ್ನಿ", 50, 100, "Bold garlic in a small pack", "A little goes a long way with rotti.", "ರೊಟ್ಟಿಯ ಜೊತೆ ಸ್ವಲ್ಪವೇ ಸಾಕು.", ["Jowar rotti", "Chapati", "Dosa"]],
+  ],
+  chatnipudi: [
+    ["groundnut-chatnipudi", "Groundnut Chatnipudi", "ಶೇಂಗಾ ಚಟ್ನಿ ಪುಡಿ", 50, 100, "The everyday shenga pudi", "Mix with curd or a little oil and dip your dosa.", "ಮೊಸರು ಅಥವಾ ಸ್ವಲ್ಪ ಎಣ್ಣೆ ಬೆರೆಸಿ ದೋಸೆಗೆ ನೆಂಚಿಕೊಳ್ಳಿ.", ["Dosa", "Jowar rotti", "Curd"]],
+    ["bengal-gram-chatnipudi", "Bengal Gram Chatnipudi", "ಕಡಲೆಬೇಳೆ ಚಟ್ನಿ ಪುಡಿ", 60, 100, "Bengal gram pudi for idli mornings", "Hot idli, a spoon of ghee, and this pudi.", "ಬಿಸಿ ಇಡ್ಲಿ, ಒಂದು ಚಮಚ ತುಪ್ಪ, ಜೊತೆಗೆ ಈ ಪುಡಿ.", ["Idli", "Dosa", "Hot rice and ghee"]],
+    ["niger-seed-chatnipudi", "Niger Seed Chatnipudi", "ಗುರೆಳ್ಳು ಚಟ್ನಿ ಪುಡಿ", 60, 100, "Gurellu pudi, dark and nutty", "Hot rice, ghee and gurellu. Nothing else is needed.", "ಬಿಸಿ ಅನ್ನ, ತುಪ್ಪ, ಗುರೆಳ್ಳು. ಬೇರೇನೂ ಬೇಡ.", ["Hot rice and ghee", "Jowar rotti", "Curd rice"]],
+    ["flax-seed-chatnipudi", "Flax Seeds Chatnipudi", "ಅಗಸೆ ಚಟ್ನಿ ಪುಡಿ", 60, 100, "Agase pudi for rice and rotti", "Take the first morsel of rice with this and ghee.", "ಊಟದ ಮೊದಲ ತುತ್ತನ್ನು ಇದರ ಜೊತೆ ತುಪ್ಪ ಬೆರೆಸಿ ತಿನ್ನಿ.", ["Hot rice and ghee", "Ragi rotti", "Chapati"]],
+  ],
+  powder: [
+    ["red-chilli-powder", "Red Chilli Powder", "ಕೆಂಪು ಮೆಣಸಿನ ಪುಡಿ", 50, 100, "For everyday cooking", "Keep it near the stove. You will reach for it daily.", "ಒಲೆಯ ಹತ್ತಿರವೇ ಇಡಿ. ಪ್ರತಿದಿನ ಬೇಕಾಗುತ್ತದೆ.", ["Palya", "Curries", "Pickles"]],
+    ["rasam-powder", "Rasam Powder", "ಸಾರಿನ ಪುಡಿ", 90, 100, "For a pot of hot saaru", "On a rainy day, make the saaru first.", "ಮಳೆ ಬಂದ ದಿನ ಮೊದಲು ಸಾರು ಮಾಡಿ.", ["Tili saaru", "Hot rice", "Papad"]],
+    ["sambar-powder", "Sambar Powder", "ಸಾಂಬಾರ್ ಪುಡಿ", 100, 100, "For the daily sambar", "Add it when the vegetables are nearly done.", "ತರಕಾರಿ ಇನ್ನೇನು ಬೆಂದಿದೆ ಎನ್ನುವಾಗ ಹಾಕಿ.", ["Vegetable sambar", "Idli", "Hot rice"]],
+  ],
+  "rice-mixtures": [
+    ["puliogare-mixture", "Puliogare Mixture", "ಪುಳಿಯೋಗರೆ ಮಿಶ್ರಣ", 180, 200, "Temple-style tang for plain rice", "Mix it into cooled rice and let it rest a while.", "ಆರಿದ ಅನ್ನಕ್ಕೆ ಕಲಸಿ, ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಡಿ.", ["Steamed rice", "Papad", "Curd rice"]],
+    ["bisi-bele-bath-mixture", "Bisi Bele Bath Mixture", "ಬಿಸಿಬೇಳೆ ಭಾತ್ ಮಿಶ್ರಣ", 90, 100, "For a generous pot of bisi bele bath", "Serve it hot, with ghee and something crisp.", "ತುಪ್ಪ ಮತ್ತು ಗರಿಗರಿ ಹಪ್ಪಳದ ಜೊತೆ ಬಿಸಿಯಾಗಿ ಬಡಿಸಿ.", ["Rice and dal", "Ghee", "Papad"]],
+    ["vangi-bath-mixture", "Vangi Bath Mixture", "ವಾಂಗಿ ಭಾತ್ ಮಿಶ್ರಣ", 90, 100, "For brinjal rice in the lunch box", "Fry the brinjal well before you add the mix.", "ಮಿಶ್ರಣ ಹಾಕುವ ಮೊದಲು ಬದನೆಕಾಯಿ ಚೆನ್ನಾಗಿ ಹುರಿಯಿರಿ.", ["Brinjal", "Steamed rice", "Raita"]],
+  ],
+  nutrition: [
+    ["badam-powder", "Badam Powder", "ಬಾದಾಮಿ ಪುಡಿ", 90, 100, "For a warm cup of badam milk", "Stir it into warm milk before bed.", "ಮಲಗುವ ಮುನ್ನ ಬೆಚ್ಚಗಿನ ಹಾಲಿಗೆ ಬೆರೆಸಿ.", ["Warm milk", "Cold milk"]],
+    ["ragi-malt", "Ragi Malt", "ರಾಗಿ ಮಾಲ್ಟ್", 60, 100, "The morning ragi cup", "Cook it slowly and keep stirring so it stays smooth.", "ಗಂಟಾಗದಂತೆ ನಿಧಾನವಾಗಿ ಕಲಕುತ್ತಾ ಕಾಯಿಸಿ.", ["Warm milk", "Buttermilk"]],
+    ["multigrain-malt", "Multigrain Malt", "ಬಹುಧಾನ್ಯ ಮಾಲ್ಟ್", 60, 100, "Many grains, one cup", "Make a cup before a long day.", "ದಿನ ಉದ್ದವಿದ್ದರೆ ಮೊದಲು ಒಂದು ಲೋಟ ಮಾಡಿಕೊಳ್ಳಿ.", ["Warm milk", "Buttermilk"]],
+  ],
+  papad: [
+    ["rice-papad", "Rice Papad", "ಅಕ್ಕಿ ಹಪ್ಪಳ", 50, 100, "Light and crisp beside rice", "Fry it last, so it reaches the plate crisp.", "ಕೊನೆಯಲ್ಲಿ ಕರಿಯಿರಿ, ತಟ್ಟೆಗೆ ಗರಿಗರಿಯಾಗಿ ಬರುತ್ತದೆ.", ["Saaru rice", "Bisi bele bath"]],
+    ["urad-dal-papad", "Urad Dal Papad", "ಉದ್ದಿನ ಹಪ್ಪಳ", 65, 100, "The classic meal-time papad", "Roast it on the flame or fry it. Both are right.", "ಕೆಂಡದಲ್ಲಿ ಸುಡಿ ಅಥವಾ ಕರಿಯಿರಿ. ಎರಡೂ ಸರಿ.", ["Sambar rice", "Curd rice"]],
+    ["green-gram-papad", "Green Gram Papad", "ಹೆಸರುಬೇಳೆ ಹಪ್ಪಳ", 65, 100, "Green gram papad for every day", "Keep a few ready for when guests come.", "ಅತಿಥಿಗಳು ಬಂದಾಗ ಇರಲಿ ಎಂದು ಕೆಲವು ಎತ್ತಿಡಿ.", ["Saaru rice", "Evening tea"]],
+    ["multigrain-papad", "Multigrain Papad", "ಬಹುಧಾನ್ಯ ಹಪ್ಪಳ", 65, 100, "Many grains, one crisp", "Try it roasted, with a little ghee.", "ಸುಟ್ಟು, ಸ್ವಲ್ಪ ತುಪ್ಪ ಹಚ್ಚಿ ತಿಂದು ನೋಡಿ.", ["Dal rice", "Soups"]],
+    ["sandige", "Sandige / Wafers", "ಸಂಡಿಗೆ", 60, 100, "They puff up as they hit the oil", "Make sure the oil is hot, then fry a few at a time.", "ಎಣ್ಣೆ ಚೆನ್ನಾಗಿ ಕಾದ ಮೇಲೆ ಸ್ವಲ್ಪ ಸ್ವಲ್ಪವೇ ಕರಿಯಿರಿ.", ["Saaru rice", "Festival meals"]],
+  ],
+  pickle: [
+    ["lime-pickle", "Lime Pickle", "ನಿಂಬೆ ಉಪ್ಪಿನಕಾಯಿ", 120, 200, "Curd rice's oldest friend", "Use a dry spoon and the jar will stay good.", "ಒಣ ಚಮಚ ಬಳಸಿ, ಉಪ್ಪಿನಕಾಯಿ ಕೆಡುವುದಿಲ್ಲ.", ["Curd rice", "Chapati", "Upma"]],
+    ["mango-pickle", "Mango Pickle", "ಮಾವಿನ ಉಪ್ಪಿನಕಾಯಿ", 120, 200, "The one that empties first", "Close the lid properly. Someone will open it again soon.", "ಮುಚ್ಚಳ ಸರಿಯಾಗಿ ಮುಚ್ಚಿ. ಯಾರಾದರೂ ಮತ್ತೆ ತೆರೆಯುತ್ತಾರೆ.", ["Curd rice", "Rotti", "Hot rice and ghee"]],
+  ],
+  snacks: [
+    ["chakkuli", "Chakkuli", "ಚಕ್ಕುಲಿ", 55, 100, "Crisp spirals for tea time", "Hide some, or there will be none by evening.", "ಸ್ವಲ್ಪ ಎತ್ತಿಡಿ, ಇಲ್ಲದಿದ್ದರೆ ಸಂಜೆಗೆ ಉಳಿಯುವುದಿಲ್ಲ.", ["Filter coffee", "Tea"]],
+    ["nipattu", "Nipattu", "ನಿಪ್ಪಟ್ಟು", 55, 100, "A crunchy Karnataka favourite", "One with coffee is never just one.", "ಕಾಫಿಯ ಜೊತೆ ಒಂದು ಎಂದರೆ ಒಂದೇ ಆಗುವುದಿಲ್ಲ.", ["Filter coffee", "Tea"]],
+    ["kodbale", "Kodbale", "ಕೋಡುಬಳೆ", 55, 100, "Savoury rings with a good bite", "Children wear them on their fingers first. Let them.", "ಮಕ್ಕಳು ಮೊದಲು ಬೆರಳಿಗೆ ಹಾಕಿಕೊಳ್ಳುತ್ತಾರೆ. ಬಿಡಿ.", ["Tea", "Travel box"]],
+    ["palak-strips", "Palak Strips", "ಪಾಲಕ್ ಸ್ಟ್ರಿಪ್ಸ್", 55, 100, "Crisp palak strips to share", "Put a bowl in the middle of the table.", "ಮೇಜಿನ ನಡುವೆ ಒಂದು ಬಟ್ಟಲು ಇಡಿ.", ["Tea", "Lunch box"]],
+    ["karad-kaddi", "Karad Kaddi", "ಖಾರದ ಕಡ್ಡಿ", 55, 100, "Thin, crisp and spicy sticks", "Mix some into mandakki for the evening.", "ಸಂಜೆಯ ಮಂಡಕ್ಕಿಗೆ ಸ್ವಲ್ಪ ಬೆರೆಸಿ.", ["Mandakki", "Tea"]],
+  ],
+};
+
+/**
+ * The starting catalog. It fills an empty database once; after that the products
+ * table is what the site sells, and products are edited in /admin.
+ */
+export const DEFAULT_PRODUCTS: Product[] = FOOD_FAMILIES.flatMap((family) =>
+  PRICE_LIST[family.id].map(
+    ([id, title, kannadaTitle, price, grams, tagline, ammaNoteEn, ammaNote, goesWith]) => ({
+      id,
+      slug: id,
+      title,
+      kannadaTitle,
+      familyId: family.id,
+      tagline,
+      ammaNote,
+      ammaNoteEn,
+      goesWith,
+      description: "",
+      soldOut: false,
+      variants: [{ id, weight: `${grams} g`, price }],
+      accentColor: family.accentColor,
+    })
+  )
+);
+
+/** One of each product. */
+export const linesForProducts = (productIds: string[]) =>
+  productIds.map((id) => ({ variantId: id, quantity: 1 }));
+
+const MEALS: Omit<MealPlate, "price" | "colors">[] = [
   {
     id: "idli-morning",
-    slug: "idli-morning",
     title: "Idli/dosa morning",
     kannadaTitle: "ಇಡ್ಲಿ/ದೋಸೆ ಬೆಳಿಗ್ಗೆ",
-    description: "A podi, a chutney, a spoon of ghee.",
-    kannadaDescription: "ಬಿಸಿ ಇಡ್ಲಿ ಅಥವಾ ದೋಸೆ, ಎರಡು ವಿಧದ ಚಟ್ನಿ ಪುಡಿ ಮತ್ತು ಶುದ್ಧ ತುಪ್ಪದ ರುಚಿ.",
-    price: 360,
-    colors: ["#5F252D", "#506D41", "#302A25"],
-    includedProductIds: ["shenga-pudi", "gurellu-pudi", "nippattu-crunch"],
-    suggestedAddonId: "amtekai-uppinakayi",
+    description: "Two chutneys and a pudi for the breakfast plate.",
+    kannadaDescription: "ಬೆಳಗಿನ ತಿಂಡಿಗೆ ಎರಡು ಚಟ್ನಿ, ಒಂದು ಪುಡಿ.",
+    includedProductIds: ["groundnut-chatnipudi", "red-chutney", "ginger-chutney"],
   },
   {
     id: "hot-rice-ghee",
-    slug: "hot-rice-ghee",
     title: "Hot rice and ghee",
     kannadaTitle: "ಬಿಸಿ ಅನ್ನ, ತುಪ್ಪ",
     description: "What Amma serves when you walk in tired.",
-    kannadaDescription: "ದಣಿದು ಮನೆಗೆ ಬಂದಾಗ ತಟ್ಟೆಗೆ ಬೀಳುವ ಮೊದಲ ಮಮತೆಯ ತುತ್ತು.",
-    price: 395,
-    colors: ["#5F252D", "#B45431", "#764D30"],
-    includedProductIds: ["gurellu-pudi", "amtekai-uppinakayi", "bisi-bele-bath-pudi"],
-    suggestedAddonId: "boodu-kumbhala-sandige",
+    kannadaDescription: "ದಣಿದು ಮನೆಗೆ ಬಂದಾಗ ತಟ್ಟೆಗೆ ಬೀಳುವ ಮೊದಲ ತುತ್ತು.",
+    includedProductIds: ["niger-seed-chatnipudi", "rasam-powder", "lime-pickle", "rice-papad"],
   },
   {
     id: "tea-time",
-    slug: "tea-time",
     title: "Tea time",
     kannadaTitle: "ಚಹಾ ಸಮಯ",
     description: "Crisp, small, and gone too fast.",
-    kannadaDescription: "ಸಂಜೆಯ ಸಂಭಾಷಣೆಗೆ ಗರಿಗರಿ ನಿಪ್ಪಟ್ಟು ಮತ್ತು ರವೆ ಉಂಡೆಯ ಸಿಹಿ.",
-    price: 340,
-    colors: ["#302A25", "#2F3F6F", "#C3B59F"],
-    includedProductIds: ["nippattu-crunch", "rave-unde", "boodu-kumbhala-sandige"],
-    suggestedAddonId: "shenga-pudi",
+    kannadaDescription: "ಸಂಜೆಯ ಮಾತುಕತೆಗೆ ಚಕ್ಕುಲಿ, ನಿಪ್ಪಟ್ಟು, ಕೋಡುಬಳೆ.",
+    includedProductIds: ["chakkuli", "nipattu", "kodbale"],
   },
   {
     id: "festival-table",
-    slug: "the-festival-table",
     title: "The festival table",
     kannadaTitle: "ಹಬ್ಬದ ಊಟ",
-    description: "Everything a festival plate needs.",
-    kannadaDescription: "ಬಾಳೆ ಎಲೆಯ ಮೇಲೆ ಸಾಲಾಗಿ ಜೋಡಿಸುವ ಹಬ್ಬದ ಸಂಭ್ರಮ.",
-    price: 520,
-    colors: ["#2F3F6F", "#B45431", "#663F52"],
-    includedProductIds: ["bisi-bele-bath-pudi", "amtekai-uppinakayi", "rave-unde"],
-    suggestedAddonId: "mavina-gojju",
+    description: "Puliogare, bisi bele bath, pickle and sandige.",
+    kannadaDescription: "ಪುಳಿಯೋಗರೆ, ಬಿಸಿಬೇಳೆ ಭಾತ್, ಉಪ್ಪಿನಕಾಯಿ ಮತ್ತು ಸಂಡಿಗೆ.",
+    includedProductIds: ["puliogare-mixture", "bisi-bele-bath-mixture", "mango-pickle", "sandige"],
   },
   {
     id: "for-the-journey",
-    slug: "for-the-journey",
     title: "For the journey",
     kannadaTitle: "ಪ್ರಯಾಣಕ್ಕೆ",
-    description: "Packs that travel well, for the one leaving home.",
+    description: "For the one leaving home.",
     kannadaDescription: "ಊರು ಬಿಟ್ಟು ಹೋಗುವ ಮಕ್ಕಳಿಗೆ ಅಮ್ಮ ಬ್ಯಾಗಲ್ಲಿ ಇಡುವ ನೆನಪುಗಳು.",
-    price: 430,
-    colors: ["#764D30", "#5F252D", "#506D41"],
-    includedProductIds: ["shenga-pudi", "nippattu-crunch", "mavina-gojju"],
-    suggestedAddonId: "agase-pudi",
+    includedProductIds: ["flax-seed-chatnipudi", "garlic-chutney", "mango-pickle", "karad-kaddi"],
   },
   {
     id: "nourish",
-    slug: "nourish",
     title: "Nourish",
     kannadaTitle: "ಪೋಷಣೆ",
-    description: "Malts and mixes, simply made.",
-    kannadaDescription: "ಶರೀರಕ್ಕೆ ನೈಸರ್ಗಿಕ ಶಕ್ತಿ ಕೊಡುವ ಶುದ್ಧ ಮೊಳಕೆ ಧಾನ್ಯಗಳ ರಕ್ಷೆ.",
-    price: 380,
-    colors: ["#663F52", "#506D41", "#C3B59F"],
-    includedProductIds: ["ragi-malt-poshane", "agase-pudi", "boodu-kumbhala-sandige"],
-    suggestedAddonId: "gurellu-pudi",
+    description: "Malts and badam powder, simply made.",
+    kannadaDescription: "ಮಾಲ್ಟ್ ಮತ್ತು ಬಾದಾಮಿ ಪುಡಿ, ಸರಳವಾಗಿ.",
+    includedProductIds: ["badam-powder", "ragi-malt", "multigrain-malt"],
   },
 ];
 
-export const SUBSCRIPTION_BOXES: SubscriptionBox[] = [
+const BOXES: SubscriptionBox[] = [
   {
     id: "everyday-box",
     title: "The Everyday Box",
     kannadaTitle: "ದಿನದ ಊಟ",
-    description: "Amma's 4 core pantry essentials for daily tiffin & hot rice.",
-    monthlyPrice: 840,
-    itemsCount: 4,
-    itemsSummary: "Gurellu Pudi (250g) + Shenga Pudi (250g) + Amtekai Pickle (250g) + Sandige (250g)",
+    description: "Pantry essentials for daily tiffin and hot rice.",
+    kannadaDescription: "ದಿನದ ತಿಂಡಿ ಮತ್ತು ಊಟಕ್ಕೆ ಬೇಕಾದ ಅಗತ್ಯ ಪದಾರ್ಥಗಳು.",
+    includedProductIds: ["groundnut-chatnipudi", "niger-seed-chatnipudi", "sambar-powder", "rasam-powder", "lime-pickle", "rice-papad"],
     accentColor: "#5F252D",
   },
   {
-    id: "tiffin-lovers",
+    id: "tiffin-box",
     title: "The Tiffin Box",
     kannadaTitle: "ತಿಂಡಿ ಪೆಟ್ಟಿಗೆ",
-    description: "Everything idli, dosa, and rotti need every morning of the month.",
-    monthlyPrice: 690,
-    itemsCount: 3,
-    itemsSummary: "Shenga Chutney Pudi (250g) + Agase Pudi (250g) + Mavinakayi Gojju (250g)",
-    accentColor: "#5F252D",
+    description: "For idli, dosa and rotti mornings all month.",
+    kannadaDescription: "ತಿಂಗಳಿಡೀ ಇಡ್ಲಿ, ದೋಸೆ ಮತ್ತು ರೊಟ್ಟಿಯ ಬೆಳಗುಗಳಿಗೆ.",
+    includedProductIds: ["groundnut-chatnipudi", "bengal-gram-chatnipudi", "red-chutney", "ginger-chutney", "garlic-chutney"],
+    accentColor: "#506D41",
   },
   {
-    id: "davangere-grand",
+    id: "davangere-feast",
     title: "The Davangere Feast",
     kannadaTitle: "ದಾವಣಗೆರೆ ಸಂಭ್ರಮ",
-    description: "Complete 6-item traditional pantry with curries, crisps, and sweets.",
-    monthlyPrice: 1250,
-    itemsCount: 6,
-    itemsSummary: "Bisi Bele Pudi + Gurellu Pudi + Amtekai + Nippattu + Rave Unde + Sandige",
+    description: "Rice mixes, pickle, crisps and snacks for a full table.",
+    kannadaDescription: "ತುಂಬಿದ ತಟ್ಟೆಗೆ ಅನ್ನದ ಮಿಶ್ರಣ, ಉಪ್ಪಿನಕಾಯಿ, ಸಂಡಿಗೆ ಮತ್ತು ತಿಂಡಿಗಳು.",
+    includedProductIds: ["puliogare-mixture", "bisi-bele-bath-mixture", "vangi-bath-mixture", "mango-pickle", "sandige", "chakkuli", "nipattu"],
     accentColor: "#2F3F6F",
   },
 ];
 
-export const CUSTOMER_MEMORIES: CustomerMemory[] = [
-  {
-    id: "mem-1",
-    quote: "Tastes like summer holidays at Ajji’s house in Davangere. The Gurellu pudi smell took me back 20 years.",
-    kannadaQuote: "ಬೇಸಿಗೆ ರಜೆಯಲ್ಲಿ ಅಜ್ಜಿಯ ಮನೆಯಲ್ಲಿ ತಿಂದ ಅದೇ ರುಚಿ. ಕಣ್ಣಲ್ಲಿ ನೀರು ಬಂತು.",
-    author: "Ananya K.",
-    city: "Bengaluru",
-    relation: "Grandmother's kitchen in Davangere",
-  },
-  {
-    id: "mem-2",
-    quote: "Living abroad in Munich, this package felt like Amma herself reached out and served hot rice with ghee.",
-    kannadaQuote: "ವಿದೇಶದಲ್ಲಿದ್ದರೂ ತಾಯಿಯ ಪ್ರೀತಿ ಬಿಸಿ ಅನ್ನದ ಜೊತೆ ನೆನಪಾಯಿತು.",
-    author: "Ranganath M.",
-    city: "Munich / Mysuru",
-    relation: "Mother's Sunday cooking",
-  },
-  {
-    id: "mem-3",
-    quote: "The Amtekai pickle has that exact earthen bharani maturation taste. No factory pickle can come close.",
-    kannadaQuote: "ಮಣ್ಣಿನ ಭರಣಿಯಲ್ಲಿ ಮಾಗಿಸಿದ ಅಸಲಿ ಕಾಡಿನ ರುಚಿ.",
-    author: "Sneha Hegde",
-    city: "Hubballi",
-    relation: "Family ancestral home",
-  },
-  {
-    id: "mem-4",
-    quote: "Hot jowar rotti with Shenga Pudi and thick buffalo curd on a brass plate. Nothing in Bangalore ever tasted this real.",
-    kannadaQuote: "ಬಿಸಿ ಜೋಳದ ರೊಟ್ಟಿ, ಶೇಂಗಾ ಹಿಂಡಿ ಮತ್ತು ಗಟ್ಟಿ ಮೊಸರು. ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇಂತಹ ಅಸಲಿ ರುಚಿ ಸಿಗಲು ಸಾಧ್ಯವೇ ಇಲ್ಲ.",
-    author: "Vijaykumar D.",
-    city: "Dharwad / Bengaluru",
-    relation: "North Karnataka tradition",
-  },
-  {
-    id: "mem-5",
-    quote: "Opening the parcel filled our London kitchen with the unmistakable aroma of Davangere Byadgi chillies.",
-    kannadaQuote: "ಲಂಡನ್‌ನಲ್ಲಿ ಪಾರ್ಸೆಲ್ ತೆರೆದ ಕ್ಷಣದಲ್ಲೇ ದಾವಣಗೆರೆಯ ಬ್ಯಾಡಗಿ ಮೆಣಸಿನ ಪರಿಮಳ ಇಡೀ ಮನೆ ತುಂಬಿತು.",
-    author: "Pooja & Chetan",
-    city: "London / Shivamogga",
-    relation: "Ancestral home memories",
-  },
-  {
-    id: "mem-6",
-    quote: "Pure cow ghee and Chitranna mix on a lazy Sunday morning. My kids finally asked for seconds without complaining.",
-    kannadaQuote: "ಭಾನುವಾರದ ಬೆಳಗ್ಗೆ ಶುದ್ಧ ತುಪ್ಪ ಮತ್ತು ಚಿತ್ರನ್ನ ಗೊಜ್ಜು. ಮಕ್ಕಳು ಖುಷಿಯಿಂದ ತಟ್ಟೆ ಖಾಲಿ ಮಾಡಿದರು.",
-    author: "Meenakshi S.",
-    city: "Mysuru",
-    relation: "Weekend family brunch",
-  },
-];
+/** Everything the shop needs, worked out from the current products. */
+export function buildCatalog(products: Product[]) {
+  const byId = new Map(products.map((product) => [product.id, product]));
+  const available = (ids: string[]) => ids.filter((id) => byId.has(id));
+  return {
+    products,
+    getProduct: (id: string) => byId.get(id),
+    /** Lines for products that no longer exist are dropped. */
+    resolve: (lines: { variantId: string; quantity: number }[]) =>
+      lines.flatMap(({ variantId, quantity }) => {
+        const product = byId.get(variantId);
+        return product ? [{ product, variant: product.variants[0], quantity }] : [];
+      }),
+    meals: MEALS.map((meal): MealPlate => {
+      const items = available(meal.includedProductIds).map((id) => byId.get(id)!);
+      return {
+        ...meal,
+        includedProductIds: items.map((p) => p.id),
+        price: items.reduce((sum, p) => sum + p.variants[0].price, 0),
+        colors: items.map((p) => p.accentColor),
+      };
+    }).filter((meal) => meal.includedProductIds.length > 0),
+    boxes: BOXES.map((box) => ({ ...box, includedProductIds: available(box.includedProductIds) })).filter(
+      (box) => box.includedProductIds.length > 0
+    ),
+    families: FOOD_FAMILIES.map((family) => ({
+      family,
+      productIds: products.filter((p) => p.familyId === family.id).map((p) => p.id),
+    })).filter(({ productIds }) => productIds.length > 0),
+  };
+}
+
+export type Catalog = ReturnType<typeof buildCatalog>;

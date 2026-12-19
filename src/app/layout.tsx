@@ -1,6 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Tenor_Sans, Noto_Sans_Kannada, Plus_Jakarta_Sans, Caveat } from "next/font/google";
 import "./globals.css";
+import { Providers } from "@/components/Providers";
+import { loadProducts } from "@/lib/products";
+import { SITE } from "@/lib/site";
 
 const tenorSans = Tenor_Sans({
   weight: "400",
@@ -30,15 +33,21 @@ const caveat = Caveat({
   display: "swap",
 });
 
-import { Providers } from "@/components/Providers";
-
 export const metadata: Metadata = {
-  title: "Khaadyam (ಖಾದ್ಯಂ) · The Taste Your Home Kept",
+  metadataBase: new URL(SITE.url),
+  title: { default: "Khaadyam (ಖಾದ್ಯಂ) · The Taste Your Home Kept", template: "%s · Khaadyam" },
   description:
-    "Authentic Davangere home-kitchen heritage recipes. Chutney Pudis, Gojjus, Masalas, Pickles, and curated regional meal boxes with monthly subscriptions.",
+    "Karnataka chutneys, chatnipudi, masala powders, rice mixes, papads, pickles and snacks from a Davangere kitchen. Order once or every month.",
+  openGraph: { siteName: "Khaadyam", type: "website", locale: "en_IN", images: ["/logo.png"] },
 };
 
-export default function RootLayout({
+// Lets the phone bar sit clear of the home indicator on phones with no button.
+export const viewport: Viewport = { viewportFit: "cover" };
+
+// Pages are rebuilt in the background at most once a minute.
+export const revalidate = 60;
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -48,16 +57,8 @@ export default function RootLayout({
       lang="en"
       className={`${tenorSans.variable} ${notoKannada.variable} ${jakarta.variable} ${caveat.variable} h-full antialiased`}
     >
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
       <body className="min-h-full flex flex-col bg-[#FAF9F5] text-[#1D1A17]">
-        <Providers>{children}</Providers>
+        <Providers products={await loadProducts()}>{children}</Providers>
       </body>
     </html>
   );

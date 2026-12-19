@@ -41,7 +41,7 @@ body {
 }
 
 .font-handwriting {
-  font-family: var(--font-handwriting), "Caveat", "Snell Roundhand", "Apple Chancery", "Dancing Script", cursive;
+  font-family: var(--font-handwriting), "Caveat", var(--font-kannada), cursive;
 }
 
 /* Custom smooth transitions */
@@ -49,7 +49,15 @@ body {
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Subtle scrollbars */
+/* No scroll bar beside the page, so it uses the whole width. The wheel, trackpad, touch and keys still scroll it. */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle scrollbars inside the page */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -65,39 +73,286 @@ body {
   background: #B6A995;
 }
 
-@theme inline {
-  --animate-scroll: scroll var(--animation-duration, 40s) var(--animation-direction, normal) linear infinite;
+/* The menu bar has two looks. The colours fade here, on the bar itself, and everything inside follows. */
+@property --nav-bg { syntax: "<color>"; inherits: true; initial-value: #F4EFE6; }
+@property --nav-ink { syntax: "<color>"; inherits: true; initial-value: #1D1A17; }
+@property --nav-soft { syntax: "<color>"; inherits: true; initial-value: #5A5048; }
+@property --nav-accent { syntax: "<color>"; inherits: true; initial-value: #5F252D; }
+@property --nav-on { syntax: "<color>"; inherits: true; initial-value: #F4EFE6; }
+@property --nav-line { syntax: "<color>"; inherits: true; initial-value: #D9CFBF; }
+.nav {
+  --nav-bg: rgb(244 239 230 / 0.95);
+  --nav-ink: #1D1A17;
+  --nav-soft: #5A5048;
+  --nav-accent: #5F252D;
+  --nav-on: #F4EFE6;
+  --nav-line: rgb(217 207 191 / 0.7);
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+  border-color: var(--nav-line);
+  transition: --nav-bg 400ms, --nav-ink 400ms, --nav-soft 400ms, --nav-accent 400ms, --nav-on 400ms, --nav-line 400ms;
+}
+.nav-dark {
+  --nav-bg: #5F252D;
+  --nav-ink: #FFF6E4;
+  --nav-soft: #EAD3C2;
+  --nav-accent: #FFCF70;
+  --nav-on: #4A1820;
+  --nav-line: rgb(255 246 228 / 0.16);
+}
+.nav-logo {
+  transition: filter 400ms, scale 300ms;
+}
+.nav-dark .nav-logo {
+  filter: brightness(0) invert(1);
+}
 
-  @keyframes scroll {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(calc(-50% - 0.5rem));
-    }
+/* Scroll effects. See src/components/ScrollEffects.tsx */
+[data-waiting] {
+  opacity: 0;
+}
+
+@media print {
+  [data-waiting] {
+    opacity: 1;
   }
 }
 
-@keyframes scroll {
+@media (prefers-reduced-motion: no-preference) {
+  .hero-line {
+    animation: hero-line 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+
+@keyframes hero-line {
   from {
-    transform: translateX(0);
+    opacity: 0;
+    transform: translateY(0.5em);
   }
+}
+
+/* Keeps headings clear of the sticky menu when a link jumps to a section. */
+section[id] {
+  scroll-margin-top: 2.5rem;
+}
+
+/* In a layer, so that a class such as sticky or absolute can replace it. */
+@layer base {
+  .wall {
+    position: relative;
+  }
+}
+/* A painted earth wall. Set --wall for the colour; the grain lies over the paint, so lift words above it. */
+.wall {
+  background: radial-gradient(120% 90% at 30% 20%, rgb(255 190 120 / 0.2), transparent 60%),
+    radial-gradient(100% 100% at 85% 100%, rgb(40 5 0 / var(--shade, 0.35)), transparent 65%), var(--wall);
+}
+.wall-night {
+  background: radial-gradient(60% 80% at 76% 42%, rgb(255 165 90 / 0.34), transparent 72%),
+    linear-gradient(90deg, rgb(50 8 12 / 0.24), transparent 62%), var(--wall);
+}
+@media (max-width: 63.99rem) {
+  .wall-night {
+    background: radial-gradient(90% 32% at 50% 68%, rgb(255 165 90 / 0.32), transparent 75%),
+      linear-gradient(rgb(50 8 12 / 0.24), transparent 60%), var(--wall);
+  }
+}
+.wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--grain, 0.42);
+  mix-blend-mode: multiply;
+  background-size: 420px 420px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02 .024' numOctaves='6' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .1 0 0 0 0 .04 0 0 0 2 -.75'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23a)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wall-draw {
+    stroke-dasharray: 1;
+    animation: wall-draw 1600ms cubic-bezier(0.5, 0, 0.2, 1) backwards;
+  }
+  .wall-fade {
+    animation: wall-fade 900ms 1100ms ease-out backwards;
+  }
+  .wall-pound {
+    animation: wall-pound 1.2s ease-in-out infinite;
+  }
+  .wall-flame {
+    animation: wall-flame 1.7s ease-in-out infinite alternate;
+  }
+  .serve {
+    animation: serve 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .wall-turn {
+    animation: wall-turn 160s linear infinite;
+  }
+}
+@keyframes wall-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes wall-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wall-pound {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-13px);
+  }
+}
+@keyframes wall-flame {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.88, 1.14) skewX(4deg);
+  }
+  100% {
+    transform: scale(1.05, 0.9) skewX(-5deg);
+  }
+}
+@keyframes wall-turn {
   to {
-    transform: translateX(calc(-50% - 0.5rem));
+    transform: rotate(360deg);
+  }
+}
+@keyframes serve {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.18);
   }
 }
 
-.animate-scroll {
-  animation-name: scroll !important;
-  animation-duration: var(--animation-duration, 40s) !important;
-  animation-timing-function: linear !important;
-  animation-iteration-count: infinite !important;
-  animation-direction: var(--animation-direction, normal) !important;
+/* The gift post card: a stamp with torn edges, and the mark that lands on it. */
+.stamp {
+  mask-image: linear-gradient(#000, #000), radial-gradient(circle, transparent 3.4px, #000 3.9px);
+  mask-size: calc(100% - 8px) calc(100% - 8px), 12px 12px;
+  mask-position: center, -6px -6px;
+  mask-repeat: no-repeat, repeat;
+}
+.postmark {
+  opacity: 0.82;
+  mix-blend-mode: multiply;
+  transform: rotate(-11deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .postmark {
+    animation: postmark 320ms cubic-bezier(0.5, 0, 0.9, 0.4) backwards;
+  }
+}
+@keyframes postmark {
+  from {
+    opacity: 0;
+    transform: rotate(-20deg) scale(1.9);
+  }
 }
 
-.animate-scroll:hover,
-.scroller:hover .animate-scroll {
-  animation-play-state: paused !important;
+/* The big name in the footer rises into place as it scrolls into view, where the browser supports it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .brand-rise {
+      animation: brand-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes brand-rise {
+  from {
+    transform: translateY(70%);
+  }
 }
 
+/* No scrolling behind an open dialog. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
 
+/* The quick view. The tapped bowl flies from its card into it, and back when it closes (src/lib/bowl-flight.ts). */
+.quick-view {
+  view-transition-name: quick-view;
+}
+.quick-view::backdrop,
+.plate-drawer::backdrop {
+  background: rgb(38 12 16 / 0.62);
+}
+.quick-view-bowl img {
+  view-transition-name: bowl;
+}
+::view-transition-group(bowl) {
+  z-index: 2;
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.15, 1);
+}
+::view-transition-group(quick-view) {
+  z-index: 1;
+}
+::view-transition-new(quick-view):only-child {
+  animation: quick-view-in 460ms cubic-bezier(0.2, 0, 0.1, 1);
+}
+::view-transition-old(quick-view):only-child {
+  animation: quick-view-in 260ms cubic-bezier(0.5, 0, 0.9, 0.5) reverse both;
+}
+@keyframes quick-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(5rem);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+/* The plate slides in from the side, and out again where the browser can animate a closing dialog. */
+.plate-drawer {
+  transform: translateX(100%);
+}
+.plate-drawer::backdrop {
+  opacity: 0;
+}
+.plate-drawer[open] {
+  transform: none;
+}
+.plate-drawer[open]::backdrop {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plate-drawer,
+  .plate-drawer::backdrop {
+    transition: transform 320ms cubic-bezier(0.2, 0, 0.1, 1), opacity 320ms, display 320ms allow-discrete, overlay 320ms allow-discrete;
+  }
+}
+@starting-style {
+  .plate-drawer[open] {
+    transform: translateX(100%);
+  }
+  .plate-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The Plate in the phone bar hops when something is added. */
+@keyframes plate-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-5px) scale(1.12); }
+}
+.plate-hop { animation: plate-hop 0.45s ease-out; }
+@media (prefers-reduced-motion: reduce) { .plate-hop { animation: none; } }
+
+/* The painted border of the account and policy banners, on phones where the picture above it is left out */
+@media (max-width: 39.99rem) {
+  .account-frieze::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 14px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='20' fill='%23FFF6E4'%3E%3Cpath d='M0 0H16V2.5H0ZM0 4H16L8 15Z'/%3E%3Ccircle cx='8' cy='17' r='1.7'/%3E%3C/svg%3E") 0 0 / 11px 14px repeat-x;
+  }
+}

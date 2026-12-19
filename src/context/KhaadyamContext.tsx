@@ -1,26 +1,22 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { Product, ProductVariant, MealPlate, PRODUCTS, MEAL_PLATES, CUSTOMER_MEMORIES, CustomerMemory } from "@/data/catalog";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { Storefront } from "@/app/api/storefront/route";
+import { buildCatalog, Catalog, CustomerMemory, linesForProducts, MealPlate, Product, ProductVariant } from "@/data/catalog";
+import { flyBowl } from "@/lib/bowl-flight";
+import { Line, MAX_QUANTITY, quoteOrder, quoteSubscription, ResolvedLine, Tenure } from "@/lib/pricing";
+import { usePersisted } from "@/lib/usePersisted";
 
-export interface PlateItem {
-  product: Product;
-  variant: ProductVariant;
-  quantity: number;
-}
-
-export interface CustomSubscriptionItem {
-  product: Product;
-  variant: ProductVariant;
-  quantity: number;
-}
+type Lang = "en" | "kn";
+type Door = "meal" | "category";
 
 interface KhaadyamContextType {
-  // Plate (Cart)
-  plateItems: PlateItem[];
+  // Plate (cart)
+  plateItems: ResolvedLine[];
   addToPlate: (product: Product, variant?: ProductVariant, quantity?: number) => void;
-  removeFromPlate: (productId: string, variantId: string) => void;
-  updateQuantity: (productId: string, variantId: string, quantity: number) => void;
+  addMealToPlate: (meal: MealPlate) => void;
+  removeFromPlate: (variantId: string) => void;
+  updateQuantity: (variantId: string, quantity: number) => void;
   clearPlate: () => void;
   plateSubtotal: number;
   plateItemCount: number;
@@ -30,313 +26,151 @@ interface KhaadyamContextType {
   setBoxNote: (note: string) => void;
   isPlateOpen: boolean;
   setIsPlateOpen: (open: boolean) => void;
-  addMealToPlate: (meal: MealPlate) => void;
 
-  // Shop Door ('meal' | 'category')
-  shopDoor: "meal" | "category";
-  setShopDoor: (door: "meal" | "category") => void;
+  shopDoor: Door;
+  setShopDoor: (door: Door) => void;
+  lang: Lang;
+  setLang: (lang: Lang) => void;
 
-  // Language ('en' | 'kn')
-  lang: "en" | "kn";
-  setLang: (lang: "en" | "kn") => void;
-
-  // Active Product Modal
   activeProductModal: Product | null;
-  setActiveProductModal: (prod: Product | null) => void;
+  /** Opens the quick view. `from` is what was tapped: a picture inside it flies into the view, and back on closing. */
+  openProduct: (product: Product, from?: Element) => void;
+  /** `still` closes without the bowl flying back. */
+  closeProduct: (options?: { still?: boolean }) => void;
 
-  // Subscription Builder
-  customList: CustomSubscriptionItem[];
-  addToCustomList: (product: Product, variant: ProductVariant) => void;
-  removeFromCustomList: (productId: string, variantId: string) => void;
-  updateCustomListQuantity: (productId: string, variantId: string, delta: number) => void;
-  updateCustomListItemVariant: (productId: string, oldVariantId: string, newVariant: ProductVariant) => void;
-  subscriptionTenure: 6 | 9 | 12;
-  setSubscriptionTenure: (tenure: 6 | 9 | 12) => void;
+  // Subscription builder
+  customList: ResolvedLine[];
+  addToCustomList: (product: Product, variant: ProductVariant, quantity?: number) => void;
+  updateCustomListQuantity: (variantId: string, quantity: number) => void;
+  subscriptionTenure: Tenure;
+  setSubscriptionTenure: (tenure: Tenure) => void;
   monthlyAmount: number;
 
-  // Memory Wall
+  // Live data from the server
+  catalog: Catalog;
+  isSoldOut: (productId: string) => boolean;
   memories: CustomerMemory[];
-  addMemory: (quote: string, author: string, city: string) => void;
-
-  // UPI Payment Modal State
-  isUpiModalOpen: boolean;
-  setIsUpiModalOpen: (open: boolean) => void;
+  /** null until the server has answered. */
 }
 
 const KhaadyamContext = createContext<KhaadyamContextType | undefined>(undefined);
 
-export function KhaadyamProvider({ children }: { children: React.ReactNode }) {
-  // Plate State
-  const [plateItems, setPlateItems] = useState<PlateItem[]>([]);
-  const [boxNote, setBoxNote] = useState<string>("");
-  const [isPlateOpen, setIsPlateOpen] = useState<boolean>(false);
-  const [isUpiModalOpen, setIsUpiModalOpen] = useState<boolean>(false);
+const NO_LINES: Line[] = [];
+const STARTER_LIST = linesForProducts(["groundnut-chatnipudi", "niger-seed-chatnipudi", "lime-pickle"]);
 
-  // Shop Door Preference - persisted on client
-  const [shopDoor, setShopDoorState] = useState<"meal" | "category">("meal");
+const clamp = (quantity: number) => Math.min(MAX_QUANTITY, Math.max(1, Math.floor(quantity)));
 
-  // Language
-  const [lang, setLang] = useState<"en" | "kn">("en");
+// Only ids and quantities are stored, so saved carts always use current prices.
+function parseStoredLines(value: unknown): Line[] {
+  if (!Array.isArray(value)) return NO_LINES;
+  return value
+    .filter((l): l is Line => typeof l?.variantId === "string" && Number.isFinite(l?.quantity))
+    .map((l) => ({ variantId: l.variantId, quantity: clamp(l.quantity) }));
+}
+const parseText = (value: unknown) => (typeof value === "string" ? value : "");
+const parseLang = (value: unknown): Lang => (value === "kn" ? "kn" : "en");
+const parseDoor = (value: unknown): Door => (value === "category" ? "category" : "meal");
+const parseTenure = (value: unknown): Tenure => (value === 6 || value === 9 ? value : 12);
 
-  // Product Modal
+function withAdded(lines: Line[], added: Line[]): Line[] {
+  return added.reduce<Line[]>((all, { variantId, quantity }) => {
+    const exists = all.some((l) => l.variantId === variantId);
+    return exists
+      ? all.map((l) => (l.variantId === variantId ? { ...l, quantity: clamp(l.quantity + quantity) } : l))
+      : [...all, { variantId, quantity: clamp(quantity) }];
+  }, lines);
+}
+const without = (lines: Line[], variantId: string) => lines.filter((l) => l.variantId !== variantId);
+const withQuantity = (lines: Line[], variantId: string, quantity: number) =>
+  quantity < 1
+    ? without(lines, variantId)
+    : lines.map((l) => (l.variantId === variantId ? { ...l, quantity: clamp(quantity) } : l));
+
+export function KhaadyamProvider({ initialProducts, children }: { initialProducts: Product[]; children: React.ReactNode }) {
+  const [plateLines, setPlateLines] = usePersisted("khaadyam_plate", NO_LINES, parseStoredLines);
+  const [boxNote, setBoxNote] = usePersisted("khaadyam_note", "", parseText);
+  const [shopDoor, setShopDoor] = usePersisted<Door>("khaadyam_door", "meal", parseDoor);
+  const [lang, setLang] = usePersisted<Lang>("khaadyam_lang", "en", parseLang);
+  const [customLines, setCustomLines] = usePersisted("khaadyam_monthly", STARTER_LIST, parseStoredLines);
+  const [subscriptionTenure, setSubscriptionTenure] = usePersisted<Tenure>("khaadyam_tenure", 12, parseTenure);
+
+  const [isPlateOpen, setIsPlateOpen] = useState(false);
   const [activeProductModal, setActiveProductModal] = useState<Product | null>(null);
+  const tapped = useRef<HTMLElement | null>(null);
+  const [storefront, setStorefront] = useState<Storefront | null>(null);
 
-  // Subscription Custom List
-  const [customList, setCustomList] = useState<CustomSubscriptionItem[]>([
-    {
-      product: PRODUCTS[0], // Gurellu Chutney Pudi
-      variant: PRODUCTS[0].variants[1], // 250 g
-      quantity: 2,
-    },
-    {
-      product: PRODUCTS[1], // Shenga Chutney Pudi
-      variant: PRODUCTS[1].variants[1], // 250 g
-      quantity: 1,
-    },
-    {
-      product: PRODUCTS[3], // Mavina Gojju
-      variant: PRODUCTS[3].variants[1], // 250 g
-      quantity: 1,
-    },
-  ]);
-  const [subscriptionTenure, setSubscriptionTenure] = useState<6 | 9 | 12>(12);
-
-  // Memory Wall
-  const [memories, setMemories] = useState<CustomerMemory[]>(CUSTOMER_MEMORIES);
-
-  // Load persisted door choice from localStorage on mount
   useEffect(() => {
-    try {
-      const savedDoor = localStorage.getItem("khaadyam_shop_door");
-      if (savedDoor === "meal" || savedDoor === "category") {
-        setShopDoorState(savedDoor);
-      }
-    } catch {
-      // Ignore if localStorage unavailable
-    }
-  }, []);
+    document.documentElement.lang = lang;
+  }, [lang]);
 
-  const setShopDoor = (door: "meal" | "category") => {
-    setShopDoorState(door);
-    try {
-      localStorage.setItem("khaadyam_shop_door", door);
-    } catch {
-      // Ignore
-    }
-  };
-
-  // Plate actions
-  const addToPlate = (product: Product, variant?: ProductVariant, quantity = 1) => {
-    const selectedVariant = variant || product.variants[0];
-    setPlateItems((prev) => {
-      const existing = prev.find(
-        (item) => item.product.id === product.id && item.variant.id === selectedVariant.id
-      );
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id && item.variant.id === selectedVariant.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
-      }
-      return [...prev, { product, variant: selectedVariant, quantity }];
-    });
-    setIsPlateOpen(true);
-  };
-
-  const addMealToPlate = (meal: MealPlate) => {
-    // Add all included products to the plate at 250g or default variant
-    const itemsToAdd: PlateItem[] = [];
-    meal.includedProductIds.forEach((pid) => {
-      const prod = PRODUCTS.find((p) => p.id === pid);
-      if (prod) {
-        const variant = prod.variants[1] || prod.variants[0];
-        itemsToAdd.push({ product: prod, variant, quantity: 1 });
-      }
-    });
-
-    setPlateItems((prev) => {
-      const next = [...prev];
-      itemsToAdd.forEach((newItem) => {
-        const existingIdx = next.findIndex(
-          (i) => i.product.id === newItem.product.id && i.variant.id === newItem.variant.id
-        );
-        if (existingIdx > -1) {
-          next[existingIdx].quantity += 1;
-        } else {
-          next.push(newItem);
-        }
+  useEffect(() => {
+    fetch("/api/storefront")
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then(setStorefront)
+      .catch((error) => {
+        console.error("Could not load live stock", error);
+        setStorefront({ products: initialProducts, memories: [] });
       });
-      return next;
-    });
+  }, [initialProducts]);
+
+  const products = storefront?.products ?? initialProducts;
+  const catalog = useMemo(() => buildCatalog(products), [products]);
+  const plateItems = useMemo(() => catalog.resolve(plateLines), [catalog, plateLines]);
+  const customList = useMemo(() => catalog.resolve(customLines), [catalog, customLines]);
+  const plateQuote = quoteOrder(plateItems);
+
+  const addLines = (lines: Line[]) => {
+    setPlateLines((prev) => withAdded(prev, lines));
     setIsPlateOpen(true);
-  };
-
-  const removeFromPlate = (productId: string, variantId: string) => {
-    setPlateItems((prev) =>
-      prev.filter(
-        (item) => !(item.product.id === productId && item.variant.id === variantId)
-      )
-    );
-  };
-
-  const updateQuantity = (productId: string, variantId: string, quantity: number) => {
-    if (quantity <= 0) {
-      removeFromPlate(productId, variantId);
-      return;
-    }
-    setPlateItems((prev) =>
-      prev.map((item) =>
-        item.product.id === productId && item.variant.id === variantId
-          ? { ...item, quantity }
-          : item
-      )
-    );
-  };
-
-  const clearPlate = () => setPlateItems([]);
-
-  // Calculations
-  const plateSubtotal = plateItems.reduce(
-    (sum, item) => sum + item.variant.price * item.quantity,
-    0
-  );
-  const plateItemCount = plateItems.reduce((sum, item) => sum + item.quantity, 0);
-  const deliveryFee = plateSubtotal === 0 ? 0 : plateSubtotal >= 500 ? 0 : 49;
-  const plateTotal = plateSubtotal + deliveryFee;
-
-  // Custom Subscription actions
-  const addToCustomList = (product: Product, variant: ProductVariant) => {
-    setCustomList((prev) => {
-      const existing = prev.find(
-        (item) => item.product.id === product.id && item.variant.id === variant.id
-      );
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id && item.variant.id === variant.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [...prev, { product, variant, quantity: 1 }];
-    });
-  };
-
-  const removeFromCustomList = (productId: string, variantId: string) => {
-    setCustomList((prev) =>
-      prev.filter(
-        (item) => !(item.product.id === productId && item.variant.id === variantId)
-      )
-    );
-  };
-
-  const updateCustomListQuantity = (productId: string, variantId: string, delta: number) => {
-    setCustomList((prev) => {
-      return prev
-        .map((item) => {
-          if (item.product.id === productId && item.variant.id === variantId) {
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
-          }
-          return item;
-        })
-        .filter(Boolean) as CustomSubscriptionItem[];
-    });
-  };
-
-  const updateCustomListItemVariant = (
-    productId: string,
-    oldVariantId: string,
-    newVariant: ProductVariant
-  ) => {
-    setCustomList((prev) => {
-      const current = prev.find(
-        (i) => i.product.id === productId && i.variant.id === oldVariantId
-      );
-      if (!current) return prev;
-
-      // Check if new variant is already in list
-      const existing = prev.find(
-        (i) => i.product.id === productId && i.variant.id === newVariant.id
-      );
-
-      if (existing && existing.variant.id !== oldVariantId) {
-        return prev
-          .filter(
-            (i) => !(i.product.id === productId && i.variant.id === oldVariantId)
-          )
-          .map((i) =>
-            i.product.id === productId && i.variant.id === newVariant.id
-              ? { ...i, quantity: i.quantity + current.quantity }
-              : i
-          );
-      }
-
-      return prev.map((i) =>
-        i.product.id === productId && i.variant.id === oldVariantId
-          ? { ...i, variant: newVariant }
-          : i
-      );
-    });
-  };
-
-  const rawMonthlyTotal = customList.reduce(
-    (sum, item) => sum + item.variant.price * item.quantity,
-    0
-  );
-
-  // Tenure savings: 6 months = full price, 9 months = 5% off, 12 months = 10% off
-  const tenureDiscount =
-    subscriptionTenure === 12 ? 0.1 : subscriptionTenure === 9 ? 0.05 : 0;
-  const monthlyAmount = Math.round(rawMonthlyTotal * (1 - tenureDiscount));
-
-  // Memory Wall
-  const addMemory = (quote: string, author: string, city: string) => {
-    const newEntry: CustomerMemory = {
-      id: `mem-${Date.now()}`,
-      quote,
-      author,
-      city,
-      relation: "Grandparent's dining table",
-    };
-    setMemories((prev) => [newEntry, ...prev]);
   };
 
   return (
     <KhaadyamContext.Provider
       value={{
         plateItems,
-        addToPlate,
-        removeFromPlate,
-        updateQuantity,
-        clearPlate,
-        plateSubtotal,
-        plateItemCount,
-        deliveryFee,
-        plateTotal,
+        addToPlate: (product, variant = product.variants[0], quantity = 1) =>
+          addLines([{ variantId: variant.id, quantity }]),
+        addMealToPlate: (meal) => addLines(linesForProducts(meal.includedProductIds)),
+        removeFromPlate: (variantId) => setPlateLines((prev) => without(prev, variantId)),
+        updateQuantity: (variantId, quantity) => setPlateLines((prev) => withQuantity(prev, variantId, quantity)),
+        clearPlate: () => {
+          setPlateLines(NO_LINES);
+          setBoxNote("");
+        },
+        plateSubtotal: plateQuote.subtotal,
+        plateItemCount: plateItems.reduce((sum, item) => sum + item.quantity, 0),
+        deliveryFee: plateQuote.delivery,
+        plateTotal: plateQuote.total,
         boxNote,
         setBoxNote,
         isPlateOpen,
         setIsPlateOpen,
-        addMealToPlate,
         shopDoor,
         setShopDoor,
         lang,
         setLang,
         activeProductModal,
-        setActiveProductModal,
+        openProduct: (product, from) => {
+          tapped.current = from?.querySelector("img") ?? null;
+          flyBowl(() => setActiveProductModal(product), { from: tapped.current });
+        },
+        closeProduct: ({ still = false } = {}) => {
+          if (!activeProductModal) return;
+          const close = () => setActiveProductModal(null);
+          if (still) close();
+          else flyBowl(close, { to: () => tapped.current });
+        },
         customList,
-        addToCustomList,
-        removeFromCustomList,
-        updateCustomListQuantity,
-        updateCustomListItemVariant,
+        addToCustomList: (_product, variant, quantity = 1) =>
+          setCustomLines((prev) => withAdded(prev, [{ variantId: variant.id, quantity }])),
+        updateCustomListQuantity: (variantId, quantity) =>
+          setCustomLines((prev) => withQuantity(prev, variantId, quantity)),
         subscriptionTenure,
         setSubscriptionTenure,
-        monthlyAmount,
-        memories,
-        addMemory,
-        isUpiModalOpen,
-        setIsUpiModalOpen,
+        monthlyAmount: quoteSubscription(customList, subscriptionTenure).total,
+        catalog,
+        isSoldOut: (productId) => catalog.getProduct(productId)?.soldOut ?? false,
+        memories: storefront?.memories ?? [],
       }}
     >
       {children}
@@ -346,8 +180,6 @@ export function KhaadyamProvider({ children }: { children: React.ReactNode }) {
 
 export function useKhaadyam() {
   const context = useContext(KhaadyamContext);
-  if (!context) {
-    throw new Error("useKhaadyam must be used within a KhaadyamProvider");
-  }
+  if (!context) throw new Error("useKhaadyam must be used within a KhaadyamProvider");
   return context;
 }
