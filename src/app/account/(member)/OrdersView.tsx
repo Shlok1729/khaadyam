@@ -49,14 +49,15 @@ function OpenOrder({ order }: { order: OrderView }) {
         ? t(`Please keep ₹${order.total} ready in cash.`, `ದಯವಿಟ್ಟು ₹${order.total} ನಗದು ಸಿದ್ಧವಾಗಿಡಿ.`)
         : [t("We will start packing soon.", "ಬೇಗ ಪ್ಯಾಕ್ ಮಾಡಲು ಶುರುಮಾಡುತ್ತೇವೆ."), t("It leaves our kitchen next.", "ಇನ್ನು ನಮ್ಮ ಅಡುಗೆಮನೆಯಿಂದ ಹೊರಡಲಿದೆ."), t("It will reach you soon.", "ಬೇಗ ನಿಮ್ಮ ಮನೆ ತಲುಪುತ್ತದೆ.")][order.step];
   return (
-    <article className="rounded-3xl bg-[#EFE5D6] p-5 md:p-8 grid lg:grid-cols-2 gap-x-12 gap-y-6 lg:items-center">
+    <article className="rounded-3xl bg-[#EFE5D6] p-5 max-md:[@media(max-height:760px)]:p-4 md:p-8 grid lg:grid-cols-2 gap-x-12 gap-y-6 max-md:gap-y-4 lg:items-center">
       <div className="flex flex-col items-start">
-        <h3 className={`text-3xl md:text-4xl leading-tight text-[#5F252D] ${kn ? "font-kannada" : "font-serif-brand"}`}>{title}</h3>
+        <h3 className={`text-3xl max-md:text-[1.75rem] md:text-4xl leading-tight text-[#5F252D] ${kn ? "font-kannada" : "font-serif-brand"}`}>{title}</h3>
         <p className="mt-1 text-base md:text-lg">{message}</p>
-        <p className="mt-4 text-base leading-relaxed text-[#3D352E]">{order.items.map((item) => `${item.quantity}\u00a0×\u00a0${name(item)}`).join(", ")}</p>
+        {/* On phones two lines at most, so the whole card fits on the first screen; See details lists everything */}
+        <p className="mt-4 max-md:mt-3 text-base leading-relaxed max-md:leading-snug max-md:line-clamp-2 text-[#3D352E]">{order.items.map((item) => `${item.quantity}\u00a0×\u00a0${name(item)}`).join(", ")}</p>
         <p className="mt-1 text-base text-[#5A5048]">{order.number}, {kn ? order.placed.kn : order.placed.en}, <strong className="font-semibold text-[#1D1A17]">₹{order.total}</strong></p>
         {order.step === 2 && order.tracking && <p className="mt-1 text-base break-all">{t("Courier number:", "ಕೊರಿಯರ್ ಸಂಖ್ಯೆ:")} {order.tracking}</p>}
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div className="mt-5 max-md:mt-4 flex flex-wrap gap-3">
           {order.waiting ? (
             <Link href={`/order/${order.id}`} className={`${submit} mt-0! px-7 inline-flex items-center justify-center`}>{whatsapp ? t("Send the order", "ಆರ್ಡರ್ ಕಳಿಸಿ") : t("Finish this order", "ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಿ")}</Link>
           ) : (

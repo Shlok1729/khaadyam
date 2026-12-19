@@ -57,7 +57,7 @@ function AuthPage({ scene, title, text, children }: { scene: keyof typeof SCENES
     <main className="w-full flex-1 grid lg:grid-cols-2 max-lg:grid-rows-[auto_1fr]">
       {/* On wide screens a panel of its own, so that its maroon does not run into the footer's */}
       <div aria-hidden className="wall overflow-clip text-[#FFF6E4] lg:m-8 lg:rounded-3xl" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.2 } as React.CSSProperties}>
-        <svg viewBox="-160 -118 320 138" className="lg:hidden relative z-10 w-full h-36 sm:h-52">
+        <svg viewBox="-160 -118 320 138" className="lg:hidden relative z-10 w-full h-36 max-md:h-20 max-md:[@media(max-height:760px)]:h-12 sm:h-52">
           {SCENES[scene]}
           <g transform="translate(-800 0)"><Border y={2} width={1600} /></g>
         </svg>
@@ -68,16 +68,23 @@ function AuthPage({ scene, title, text, children }: { scene: keyof typeof SCENES
           </Doorway>
         </div>
       </div>
-      <div className="px-4 sm:px-8 py-8 lg:py-14 flex lg:items-center justify-center">
+      <div className="px-4 sm:px-8 py-8 max-md:pt-5 lg:py-14 flex lg:items-center justify-center">
         <div className="w-full max-w-md">
           <h1 className={`text-4xl md:text-5xl leading-tight text-balance ${kn ? "font-kannada" : "font-serif-brand"}`}>{title}</h1>
-          {text && <p className="mt-2 text-base md:text-lg text-[#5A5048] leading-relaxed">{text}</p>}
-          <div className="mt-6 md:mt-8 flex flex-col gap-6">{children}</div>
+          {/* Short phones skip the intro, so both ways in fit on the first screen */}
+          {text && <p className="mt-2 text-base md:text-lg text-[#5A5048] leading-relaxed max-md:[@media(max-height:760px)]:hidden">{text}</p>}
+          <div className="mt-6 max-md:mt-5 md:mt-8 flex flex-col gap-6 max-md:gap-4">{children}</div>
         </div>
       </div>
     </main>
   );
 }
+
+/** On phones a text link gets a taller tap area, without looking any different. */
+const tap = "max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5";
+/** On phones the way to the other page (log in or sign up) is an outlined button beside its question. */
+const switchRow = "max-md:w-full max-md:flex-nowrap max-md:gap-x-3";
+const switchButton = "max-md:flex-1 max-md:h-12 max-md:rounded-full max-md:border-2 max-md:border-[#5F252D] max-md:no-underline max-md:font-semibold max-md:flex max-md:items-center max-md:justify-center max-md:hover:bg-[#5F252D] max-md:hover:text-[#FFF6E4]";
 
 const withNext = (path: string, next: string) => (next === "/account" ? path : `${path}?next=${encodeURIComponent(next)}`);
 
@@ -85,7 +92,7 @@ const withNext = (path: string, next: string) => (next === "/account" ? path : `
 function AsGuest({ next }: { next: string }) {
   const { t } = useWords();
   // A monthly box also works without an account, so any checkout link is fine here.
-  return next.startsWith("/checkout") && <Link href={next} className={`${link} min-h-11 inline-flex items-center`}>{t("Go on without an account", "ಖಾತೆ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ")}</Link>;
+  return next.startsWith("/checkout") && <Link href={next} className={`${link} min-h-11 inline-flex items-center max-md:self-start`}>{t("Go on without an account", "ಖಾತೆ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ")}</Link>;
 }
 
 export function LoginPage({ next }: { next: string }) {
@@ -101,13 +108,13 @@ export function LoginPage({ next }: { next: string }) {
       <ActionForm action={logIn} translate={translate} className="flex flex-col gap-5">
         <input type="hidden" name="next" value={next} />
         <Field label={t("Email", "ಇಮೇಲ್")} name="email" type="email" autoComplete="email" maxLength={200} />
-        <Field label={t("Password", "ಪಾಸ್‌ವರ್ಡ್")} name="password" type="password" autoComplete="current-password" maxLength={200} aside={<Link href="/account/forgot" className={link}>{t("Forgot it?", "ಮರೆತಿರಾ?")}</Link>} />
+        <Field label={t("Password", "ಪಾಸ್‌ವರ್ಡ್")} name="password" type="password" autoComplete="current-password" maxLength={200} aside={<Link href="/account/forgot" className={`${link} ${tap}`}>{t("Forgot it?", "ಮರೆತಿರಾ?")}</Link>} />
         <button className={submit}>{t("Log in", "ಲಾಗಿನ್ ಮಾಡಿ")}</button>
       </ActionForm>
       <div className="flex flex-col items-start text-base">
         <AsGuest next={next} />
-        <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("New here?", "ಹೊಸಬರೇ?")} <Link href={withNext("/account/signup", next)} className={link}>{t("Create an account", "ಖಾತೆ ತೆರೆಯಿರಿ")}</Link></p>
-        <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Ordered as a guest?", "ಖಾತೆ ಇಲ್ಲದೆ ಆರ್ಡರ್ ಮಾಡಿದ್ದೀರಾ?")} <Link href="/track" className={link}>{t("Track your order", "ಆರ್ಡರ್ ಎಲ್ಲಿದೆ ನೋಡಿ")}</Link></p>
+        <p className={`min-h-11 flex flex-wrap items-center gap-x-1.5 ${switchRow}`}>{t("New here?", "ಹೊಸಬರೇ?")} <Link href={withNext("/account/signup", next)} className={`${link} ${switchButton}`}>{t("Create an account", "ಖಾತೆ ತೆರೆಯಿರಿ")}</Link></p>
+        <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Ordered as a guest?", "ಖಾತೆ ಇಲ್ಲದೆ ಆರ್ಡರ್ ಮಾಡಿದ್ದೀರಾ?")} <Link href="/track" className={`${link} ${tap}`}>{t("Track your order", "ಆರ್ಡರ್ ಎಲ್ಲಿದೆ ನೋಡಿ")}</Link></p>
       </div>
     </AuthPage>
   );
@@ -125,10 +132,11 @@ export function SignUpPage({ next, minPassword }: { next: string; minPassword: n
         <Field label={t("Password", "ಪಾಸ್‌ವರ್ಡ್")} name="password" type="password" minLength={minPassword} maxLength={200} autoComplete="new-password" hint={t(`At least ${minPassword} characters`, `ಕನಿಷ್ಠ ${minPassword} ಅಕ್ಷರಗಳು`)} />
         <button className={submit}>{t("Create account", "ಖಾತೆ ತೆರೆಯಿರಿ")}</button>
       </ActionForm>
-      <div className="flex flex-col items-start text-base">
-        <p>{t("See how we use your details in our", "ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಹೇಗೆ ಬಳಸುತ್ತೇವೆ:")} <Link href="/policies/privacy" className={link}>{t("privacy policy", "ಗೌಪ್ಯತಾ ನೀತಿ")}</Link>{t(".", "")}</p>
+      {/* On phones the parts below join the column, so "Have an account?" can move to the top */}
+      <div className="flex flex-col items-start text-base max-md:contents">
+        <p className="max-md:text-base">{t("See how we use your details in our", "ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಹೇಗೆ ಬಳಸುತ್ತೇವೆ:")} <Link href="/policies/privacy" className={`${link} ${tap}`}>{t("privacy policy", "ಗೌಪ್ಯತಾ ನೀತಿ")}</Link>{t(".", "")}</p>
         <AsGuest next={next} />
-        <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Have an account?", "ಖಾತೆ ಇದೆಯೇ?")} <Link href={withNext("/account/login", next)} className={link}>{t("Log in", "ಲಾಗಿನ್ ಮಾಡಿ")}</Link></p>
+        <p className="min-h-11 flex flex-wrap items-center gap-x-1.5 text-base max-md:order-first max-md:-mt-2">{t("Have an account?", "ಖಾತೆ ಇದೆಯೇ?")} <Link href={withNext("/account/login", next)} className={`${link} ${tap}`}>{t("Log in", "ಲಾಗಿನ್ ಮಾಡಿ")}</Link></p>
       </div>
     </AuthPage>
   );
@@ -191,9 +199,9 @@ export function TrackPage({ signedIn }: { signedIn: boolean }) {
         {signedIn ? (
           <Link href="/account" className={`${link} min-h-11 inline-flex items-center`}>{t("See all the orders in your account", "ನಿಮ್ಮ ಖಾತೆಯ ಎಲ್ಲಾ ಆರ್ಡರ್ ನೋಡಿ")}</Link>
         ) : (
-          <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Have an account?", "ಖಾತೆ ಇದೆಯೇ?")} <Link href="/account/login" className={link}>{t("Log in to see all your orders", "ಎಲ್ಲಾ ಆರ್ಡರ್ ನೋಡಲು ಲಾಗಿನ್ ಮಾಡಿ")}</Link></p>
+          <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Have an account?", "ಖಾತೆ ಇದೆಯೇ?")} <Link href="/account/login" className={`${link} ${tap}`}>{t("Log in to see all your orders", "ಎಲ್ಲಾ ಆರ್ಡರ್ ನೋಡಲು ಲಾಗಿನ್ ಮಾಡಿ")}</Link></p>
         )}
-        <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Lost the number?", "ಸಂಖ್ಯೆ ಕಳೆದುಹೋಯಿತೇ?")} <Link href="/policies/contact" className={link}>{t("Write to us", "ನಮಗೆ ಬರೆಯಿರಿ")}</Link></p>
+        <p className="min-h-11 flex flex-wrap items-center gap-x-1.5">{t("Lost the number?", "ಸಂಖ್ಯೆ ಕಳೆದುಹೋಯಿತೇ?")} <Link href="/policies/contact" className={`${link} ${tap}`}>{t("Write to us", "ನಮಗೆ ಬರೆಯಿರಿ")}</Link></p>
       </div>
     </AuthPage>
   );
