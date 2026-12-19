@@ -11,17 +11,17 @@ import { Border } from "@/components/WallArt";
 export const gold = "h-14 px-8 rounded-full bg-[#FFCF70] hover:bg-[#FFDD95] disabled:opacity-60 text-[#4A1820] text-base font-semibold transition-smooth inline-flex items-center justify-center cursor-pointer";
 const pale = "h-14 px-6 rounded-full border border-[#FFF6E4]/60 hover:bg-[#FFF6E4] hover:text-[#5F252D] disabled:opacity-60 text-base font-medium transition-smooth inline-flex items-center justify-center cursor-pointer";
 
-/** How things stand, on a painted wall. The children are the buttons for what to do next. */
-export function StatusWall({ title, message, detail, art, children }: { title: string; message: string; detail: string; art: React.ReactNode; children?: React.ReactNode }) {
+/** How things stand, on a painted wall. The children are the buttons for what to do next. With stepsFirst the art is where the order has got to, and on phones it comes straight after the words, before the buttons. */
+export function StatusWall({ title, message, detail, art, stepsFirst, children }: { title: string; message: string; detail: string; art: React.ReactNode; stepsFirst?: boolean; children?: React.ReactNode }) {
   const { kn } = useWords();
   return (
     <div className="wall print:hidden overflow-clip rounded-3xl text-[#FFF6E4]" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.2 } as React.CSSProperties}>
-      <div className="relative z-10 px-5 md:px-10 pt-7 md:pt-10 pb-12 md:pb-14 grid lg:grid-cols-2 gap-x-12 gap-y-8 items-center">
-        <div>
+      <div className={`relative z-10 px-5 md:px-10 pt-7 md:pt-10 pb-12 md:pb-14 grid lg:grid-cols-2 gap-x-12 gap-y-8 items-center ${stepsFirst ? "max-md:gap-y-0 max-md:[&>:last-child]:mt-7" : ""}`}>
+        <div className={stepsFirst ? "max-md:contents" : undefined}>
           <h1 className={`text-4xl md:text-5xl leading-tight text-balance ${kn ? "font-kannada" : "font-serif-brand"}`}>{title}</h1>
           <p className="mt-3 text-lg leading-relaxed">{message}</p>
           <p className="mt-3 text-base opacity-85">{detail}</p>
-          <div className="mt-6 flex flex-wrap items-start gap-3 empty:hidden">{children}</div>
+          <div className={`mt-6 ${stepsFirst ? "max-md:mt-7 max-md:order-last" : ""} flex flex-wrap items-start gap-3 empty:hidden`}>{children}</div>
         </div>
         {art}
       </div>

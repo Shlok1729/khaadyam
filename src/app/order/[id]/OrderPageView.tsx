@@ -53,6 +53,7 @@ export function OrderPageView({ order }: { order: OrderPageData }) {
         title={t(...title)}
         message={t(...message)}
         detail={`${order.number}, ${placed}`}
+        stepsFirst={order.confirmed}
         art={order.confirmed ? <Journey step={order.step} dates={order.dates} /> : <ItemsPlate items={order.items} className="w-48 md:w-72 mx-auto" />}
       >
         {order.whatsapp && <a href={order.whatsapp} target="_blank" rel="noopener noreferrer" className={gold}>{t("Send on WhatsApp", "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳಿಸಿ")}</a>}
@@ -111,7 +112,7 @@ export function OrderPageView({ order }: { order: OrderPageData }) {
           <div className="print:hidden">
             <Part title={t("Need to change something?", "ಏನಾದರೂ ಬದಲಿಸಬೇಕೇ?")}>
               <p>
-                <Link href="/policies/contact" className={link}>{t("Write to us", "ನಮಗೆ ಬರೆಯಿರಿ")}</Link> {t(`and mention ${order.number}.`, `ಮತ್ತು ${order.number} ಎಂದು ತಿಳಿಸಿ.`)}
+                <Link href="/policies/contact" className={`${link} max-md:py-3`}>{t("Write to us", "ನಮಗೆ ಬರೆಯಿರಿ")}</Link> {t(`and mention ${order.number}.`, `ಮತ್ತು ${order.number} ಎಂದು ತಿಳಿಸಿ.`)}
                 {order.canCancel && ` ${t("You can cancel until we start packing.", "ಪ್ಯಾಕ್ ಮಾಡಲು ಶುರುಮಾಡುವವರೆಗೆ ರದ್ದು ಮಾಡಬಹುದು.")}`}
               </p>
               {order.canCancel && (cancelling ? (

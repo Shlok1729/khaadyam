@@ -136,7 +136,7 @@ export function BoxPageView({ box }: { box: BoxPageData }) {
           <DeliveringTo {...box.address} />
           <Part title={t("Need to change something?", "ಏನಾದರೂ ಬದಲಿಸಬೇಕೇ?")}>
             <p>
-              <Link href="/policies/contact" className={link}>{t("Write to us", "ನಮಗೆ ಬರೆಯಿರಿ")}</Link> {t(`and mention ${box.number}.`, `ಮತ್ತು ${box.number} ಎಂದು ತಿಳಿಸಿ.`)}
+              <Link href="/policies/contact" className={`${link} max-md:py-3`}>{t("Write to us", "ನಮಗೆ ಬರೆಯಿರಿ")}</Link> {t(`and mention ${box.number}.`, `ಮತ್ತು ${box.number} ಎಂದು ತಿಳಿಸಿ.`)}
               {running && !box.mine && ` ${t("We can pause or cancel it for you.", "ನಾವು ವಿರಾಮ ಕೊಡುತ್ತೇವೆ ಅಥವಾ ರದ್ದು ಮಾಡುತ್ತೇವೆ.")}`}
             </p>
             {running && box.mine && <ChangeBox key={box.status} box={box} />}
