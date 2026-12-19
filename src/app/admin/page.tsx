@@ -305,21 +305,22 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const today = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
   return (
     <main className="w-full max-w-6xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-16 md:pb-24 flex flex-col">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* On phones Log out sits beside the heading instead of on a row of its own, where there is room */}
+      <div className="flex flex-wrap items-start justify-between gap-4 max-md:relative">
         <div>
           <p className="text-base text-[#5A5048]">{today}</p>
           <h1 className={`text-4xl md:text-5xl leading-tight ${serif}`}>The kitchen</h1>
           <Summary count={count} />
         </div>
-        <form action={logout}><button className={quiet}>Log out</button></form>
+        <form action={logout} className="max-md:absolute max-md:right-0 max-md:top-5 max-[359px]:static!"><button className={`${quiet} max-md:h-11 max-md:px-4`}>Log out</button></form>
       </div>
 
-      {/* Swipes sideways on a phone */}
-      <nav aria-label="Kitchen lists" className="relative mt-7 -mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto [scrollbar-width:none]">
-        <div className="flex w-max gap-1 p-1 rounded-full bg-[#EFE5D6]">
+      {/* Two columns on a phone, so every list and its count shows without swiping */}
+      <nav aria-label="Kitchen lists" className="relative mt-7 max-md:mt-6 md:overflow-x-auto [scrollbar-width:none]">
+        <div className="flex w-max gap-1 p-1 rounded-full bg-[#EFE5D6] max-md:grid max-md:grid-cols-2 max-md:w-full max-md:rounded-3xl">
           {(Object.entries(TABS) as [Tab, string][]).map(([key, label]) => (
             <Link key={key} href={`/admin?tab=${key}`} aria-current={key === tab ? "page" : undefined}
-              className="group h-12 px-5 rounded-full text-base font-medium whitespace-nowrap flex items-center gap-2 transition-smooth hover:text-[#5F252D] aria-[current=page]:bg-[#5F252D] aria-[current=page]:text-[#FFF6E4] aria-[current=page]:hover:text-[#FFF6E4]">
+              className="group h-12 px-5 max-md:h-11 max-md:px-4 max-[359px]:px-3! max-[359px]:gap-1! max-md:justify-between rounded-full text-base font-medium whitespace-nowrap flex items-center gap-2 transition-smooth hover:text-[#5F252D] aria-[current=page]:bg-[#5F252D] aria-[current=page]:text-[#FFF6E4] aria-[current=page]:hover:text-[#FFF6E4]">
               {label}
               {Boolean(count[key]) && (
                 <span className="min-w-6 h-6 px-1.5 rounded-full bg-[#5F252D] text-[#FFF6E4] group-aria-[current=page]:bg-[#FFCF70] group-aria-[current=page]:text-[#4A1820] text-sm font-semibold flex items-center justify-center">
