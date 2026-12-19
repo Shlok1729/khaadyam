@@ -67,7 +67,7 @@ export function BuyControls({ product, dark = false, onAdded }: { product: Produ
             {kn ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ ಸೇರಿಸಿ" : "Add to monthly box"}
           </button>
           <span role="status">
-            {inMonthly && <Link href="/#subscribe" onClick={onAdded} className="text-sm hover:underline underline-offset-4">{kn ? `ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ${inMonthly} ಇದೆ` : `${inMonthly} in your box`}</Link>}
+            {inMonthly && <Link href="/#subscribe" onClick={onAdded} className="text-sm max-md:text-base max-md:min-h-11 max-md:inline-flex max-md:items-center max-md:underline max-md:decoration-current/40 hover:underline underline-offset-4">{kn ? `ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ${inMonthly} ಇದೆ` : `${inMonthly} in your box`}</Link>}
           </span>
         </div>
       )}
