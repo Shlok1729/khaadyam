@@ -91,10 +91,11 @@ function Filled() {
       {suggestions.length > 0 && (
         <section className="mt-7">
           <h3 className={`text-2xl ${kn ? "font-kannada" : "font-serif-brand"}`}>{kn ? "ಇದರ ಜೊತೆ ಇದೂ?" : "Goes well with this"}</h3>
-          <ul className="mt-3 -mx-5 md:-mx-7 px-5 md:px-7 flex gap-3 overflow-x-auto scrollbar-none snap-x scroll-px-5 md:scroll-px-7">
+          {/* Phones: all four at once in two columns, rather than a row that scrolls sideways */}
+          <ul className="mt-3 -mx-5 md:-mx-7 px-5 md:px-7 flex gap-3 overflow-x-auto scrollbar-none snap-x scroll-px-5 md:scroll-px-7 max-md:mx-0 max-md:px-0 max-md:grid max-md:grid-cols-2 max-md:overflow-visible">
             {suggestions.map((product) => (
-              <li key={product.id} className="snap-start shrink-0 w-38 rounded-2xl bg-[#EFE5D6] p-3 flex flex-col items-center text-center">
-                <Bowl product={product} className="w-20 h-20" />
+              <li key={product.id} className="snap-start shrink-0 w-38 max-md:w-auto max-md:min-w-0 rounded-2xl bg-[#EFE5D6] p-3 flex flex-col items-center text-center">
+                <Bowl product={product} className="w-20 h-20 max-md:w-16 max-md:h-16" />
                 <span className="mt-2 mb-3 text-base font-medium leading-tight">{kn ? product.kannadaTitle : product.title}</span>
                 <button type="button" onClick={() => addToPlate(product)} aria-label={`${kn ? "ತಟ್ಟೆಗೆ ಹಾಕಿ" : "Add to plate"}: ${kn ? product.kannadaTitle : product.title}`}
                   className="mt-auto w-full h-11 rounded-full border border-[#5F252D] text-[#5F252D] hover:bg-[#5F252D] hover:text-[#FFF6E4] text-base font-semibold transition-smooth flex items-center justify-center gap-1 cursor-pointer">
