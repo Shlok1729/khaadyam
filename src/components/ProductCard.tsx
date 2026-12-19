@@ -7,8 +7,11 @@ import { ProductPhoto } from "@/components/ProductPhoto";
 import { useKhaadyam } from "@/context/KhaadyamContext";
 import { Product } from "@/data/catalog";
 
-/** A small card. Amma's note and the rest are in the quick view and on the product page. */
-export function ProductCard({ prod, onAdded, className = "" }: { prod: Product; onAdded: (message: string) => void; className?: string }) {
+/**
+ * A small card. Amma's note and the rest are in the quick view and on the product page.
+ * worded: on phones the monthly box button says what it does, below Add to plate, since a phone cannot hover for its title.
+ */
+export function ProductCard({ prod, onAdded, className = "", worded }: { prod: Product; onAdded: (message: string) => void; className?: string; worded?: boolean }) {
   const { lang, addToPlate, addToCustomList, customList, openProduct, isSoldOut } = useKhaadyam();
   const kn = lang === "kn";
   const variant = prod.variants[0];
@@ -45,7 +48,7 @@ export function ProductCard({ prod, onAdded, className = "" }: { prod: Product; 
         </p>
       </div>
 
-      <div className="flex gap-2">
+      <div className={`flex gap-2 ${worded ? "max-md:flex-col" : ""}`}>
         <button
           type="button"
           disabled={soldOut}
@@ -54,7 +57,7 @@ export function ProductCard({ prod, onAdded, className = "" }: { prod: Product; 
             addToPlate(prod, variant);
             onAdded(kn ? `${title} ತಟ್ಟೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!` : `Added ${title} to your plate`);
           }}
-          className="flex-1 h-11 rounded-full bg-[#5F252D] hover:bg-[#461920] disabled:bg-[#A89C8E] disabled:cursor-not-allowed text-[#F4EFE6] text-sm font-semibold transition-smooth flex items-center justify-center gap-1.5 cursor-pointer"
+          className={`flex-1 h-11 rounded-full bg-[#5F252D] hover:bg-[#461920] disabled:bg-[#A89C8E] disabled:cursor-not-allowed text-[#F4EFE6] text-sm font-semibold transition-smooth flex items-center justify-center gap-1.5 cursor-pointer ${worded ? "max-md:flex-none" : ""}`}
         >
           {!soldOut && <Plus className="w-4 h-4 shrink-0" />}
           {soldOut ? (kn ? "ಖಾಲಿಯಾಗಿದೆ" : "Sold out") : kn ? "ತಟ್ಟೆಗೆ ಹಾಕಿ" : "Add to plate"}
@@ -68,9 +71,10 @@ export function ProductCard({ prod, onAdded, className = "" }: { prod: Product; 
               addToCustomList(prod, variant);
               onAdded(kn ? `${title} ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ ಸೇರಿಸಲಾಗಿದೆ!` : `Added ${title} to your monthly box`);
             }}
-            className="relative w-11 h-11 shrink-0 rounded-full border border-[#5F252D]/40 hover:bg-[#E9DFCE] text-[#5F252D] transition-smooth flex items-center justify-center cursor-pointer"
+            className={`relative w-11 h-11 shrink-0 rounded-full border border-[#5F252D]/40 hover:bg-[#E9DFCE] text-[#5F252D] transition-smooth flex items-center justify-center cursor-pointer ${worded ? "max-md:w-full max-md:gap-1.5 max-md:text-sm max-md:font-semibold" : ""}`}
           >
-            <CalendarPlus className="w-4.5 h-4.5" />
+            <CalendarPlus className="w-4.5 h-4.5 shrink-0" />
+            {worded && <span className="md:hidden">{kn ? "ತಿಂಗಳ ಪೆಟ್ಟಿಗೆಗೆ" : "Monthly box"}</span>}
             {inMonthly && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#506D41] text-white text-[11px] font-semibold flex items-center justify-center">{inMonthly}</span>}
           </button>
         )}

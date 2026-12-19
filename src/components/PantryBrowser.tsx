@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarDays, Search, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Search, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
 import { PictureNote } from "@/components/ProductPhoto";
@@ -22,6 +22,7 @@ export function PantryBrowser() {
   const serif = kn ? "font-kannada" : "font-serif-brand";
   const [search, setSearch] = useState("");
   const [current, setCurrent] = useState(""); // the family now being read, or "" at the top of the page
+  const [picking, setPicking] = useState(false); // phones: the bowls of every family, opened from the bar
   const [toast, showToast] = useToast();
   const input = useRef<HTMLInputElement>(null);
   const chips = useRef<HTMLDivElement>(null);
@@ -35,6 +36,7 @@ export function PantryBrowser() {
       onScroll(() => {
         const passed = FOOD_FAMILIES.filter((family) => (document.getElementById(family.id)?.getBoundingClientRect().top ?? Infinity) < 260);
         setCurrent(passed.at(-1)?.id ?? "");
+        if (!passed.length) setPicking(false); // back at the top the bar goes away, and the bowls with it
       }),
     []
   );
@@ -47,12 +49,24 @@ export function PantryBrowser() {
   }, [current]);
 
   const goTo = (familyId: string) => {
+    setPicking(false);
     setSearch("");
     // After a cleared search has put the families back
     requestAnimationFrame(() => document.getElementById(familyId)?.scrollIntoView({ behavior: "smooth" }));
   };
 
+  // Escape closes the bowls.
+  useEffect(() => {
+    if (!picking) return;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setPicking(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [picking]);
+
+  const currentFamily = FOOD_FAMILIES.find((family) => family.id === current);
+
   const searchAgain = () => {
+    setPicking(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
     input.current?.focus({ preventScroll: true });
   };
@@ -117,7 +131,18 @@ export function PantryBrowser() {
           <button type="button" onClick={searchAgain} aria-label={kn ? "ಹುಡುಕಿ" : "Search"} className="w-13 h-13 shrink-0 flex items-center justify-center text-[#5F252D] cursor-pointer">
             <Search className="w-5 h-5" />
           </button>
-          <div ref={chips} className="relative flex-1 flex lg:justify-between overflow-x-auto scrollbar-none">
+          {/* Phones: one button naming the family, opening all their bowls at once, so nothing scrolls sideways */}
+          <button
+            type="button" onClick={() => setPicking(!picking)} aria-expanded={picking} aria-controls="family-bowls"
+            className="md:hidden flex-1 min-w-0 h-13 pl-1 pr-4 flex items-center justify-between gap-3 text-base cursor-pointer"
+          >
+            <span className="truncate font-semibold text-[#5F252D]">{currentFamily ? (kn ? currentFamily.kannadaName : currentFamily.name) : ""}</span>
+            <span className="shrink-0 flex items-center gap-1 text-[#3D352E]">
+              {kn ? "ಎಲ್ಲಾ ವಿಭಾಗಗಳು" : "All families"}
+              <ChevronDown aria-hidden className={`w-5 h-5 transition-transform duration-200 ${picking ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+          <div ref={chips} className="relative flex-1 flex lg:justify-between overflow-x-auto scrollbar-none max-md:hidden">
             {FOOD_FAMILIES.map((family) => (
               <button
                 key={family.id} type="button" aria-current={current === family.id} onClick={() => goTo(family.id)}
@@ -128,7 +153,25 @@ export function PantryBrowser() {
             ))}
           </div>
         </div>
+        {picking && (
+          <ul id="family-bowls" className="md:hidden px-4 pt-2 pb-4 grid grid-cols-4 gap-x-2 gap-y-3 border-t border-[#D9CFBF]">
+            {FOOD_FAMILIES.map((family) => (
+              <li key={family.id}>
+                <button type="button" onClick={() => goTo(family.id)} aria-current={current === family.id} className="w-full min-h-11 pt-1 flex flex-col items-center gap-1 cursor-pointer">
+                  <span className="relative w-full max-w-16 aspect-square">
+                    <span className="absolute -inset-[19%]">
+                      <Image src={`/thali/${family.id}.webp`} alt="" fill sizes="100px" />
+                    </span>
+                  </span>
+                  <span className={`text-sm leading-tight text-center ${current === family.id ? "font-semibold text-[#5F252D] underline underline-offset-4 decoration-2" : "text-[#3D352E]"}`}>{kn ? family.kannadaName : family.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
+      {/* Phones: a tap beside the open bowls closes them */}
+      {picking && <div aria-hidden onClick={() => setPicking(false)} className="md:hidden fixed inset-0 z-20 bg-[#1D1A17]/30" />}
 
       <section className="w-full max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 flex flex-col gap-8">
         {query && (
@@ -145,13 +188,13 @@ export function PantryBrowser() {
         )}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-8 md:gap-x-5 md:gap-y-10">
           {query
-            ? found.map((product) => <ProductCard key={product.id} prod={product} onAdded={showToast} />)
+            ? found.map((product) => <ProductCard key={product.id} prod={product} onAdded={showToast} worded />)
             : FOOD_FAMILIES.map((family) => {
                 const products = found.filter((product) => product.familyId === family.id);
                 return products.length > 0 && (
                   <React.Fragment key={family.id}>
                     <FamilyTile family={family} />
-                    {products.map((product) => <ProductCard key={product.id} prod={product} onAdded={showToast} />)}
+                    {products.map((product) => <ProductCard key={product.id} prod={product} onAdded={showToast} worded />)}
                   </React.Fragment>
                 );
               })}
