@@ -61,13 +61,14 @@ function PageWall({ slug, title, text, children }: { slug: string; title: string
   const { kn } = useWords();
   return (
     <div className="wall overflow-clip rounded-3xl text-[#FFF6E4]" style={{ "--wall": "#7C2F37", "--grain": 0.26, "--shade": 0.2 } as React.CSSProperties}>
-      <div className="relative z-10 grid md:grid-cols-[minmax(0,1fr)_auto] gap-x-8">
-        <div className="px-5 md:px-10 pt-7 md:pt-10 md:pb-12">
+      {/* On phones only the painted border is kept below the words, so the page itself starts on the first screen */}
+      <div className="account-frieze relative z-10 grid md:grid-cols-[minmax(0,1fr)_auto] gap-x-8">
+        <div className="px-5 md:px-10 pt-7 md:pt-10 max-sm:pb-10 md:pb-12">
           <h1 className={`text-4xl md:text-5xl leading-tight text-balance ${kn ? "font-kannada" : "font-serif-brand"}`}>{title}</h1>
           <p className="mt-3 max-w-xl text-lg leading-relaxed">{text}</p>
           {children && <div className="mt-6 flex flex-wrap gap-3">{children}</div>}
         </div>
-        <svg viewBox="0 -124 300 142" aria-hidden className="self-end md:mr-6 w-full max-w-72 max-md:justify-self-end max-md:mt-2 md:w-80 lg:w-96 md:max-w-none overflow-visible">
+        <svg viewBox="0 -124 300 142" aria-hidden className="self-end md:mr-6 w-full max-w-72 max-sm:hidden max-md:justify-self-end max-md:mt-2 md:w-80 lg:w-96 md:max-w-none overflow-visible">
           {SCENES[slug]}
           <g transform="translate(-1600 0)"><Border y={2} width={3200} /></g>
         </svg>

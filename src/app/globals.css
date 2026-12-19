@@ -346,7 +346,7 @@ html:has(dialog[open]) {
 .plate-hop { animation: plate-hop 0.45s ease-out; }
 @media (prefers-reduced-motion: reduce) { .plate-hop { animation: none; } }
 
-/* The account banner's painted border, on phones where the picture above it is left out */
+/* The painted border of the account and policy banners, on phones where the picture above it is left out */
 @media (max-width: 39.99rem) {
   .account-frieze::after {
     content: "";
